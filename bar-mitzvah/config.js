@@ -55,7 +55,7 @@ window.EVENT = {
 
   // --- Contact for questions ----------------------------------------------
   contactName: "James and Aviva Marer",
-  contactEmail: "family@example.com",
+  contactEmail: "aviva.marer@gmail.com",
   contactPhone: "",          // optional
 
   // --- Access gate --------------------------------------------------------

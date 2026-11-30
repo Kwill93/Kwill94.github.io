@@ -15,7 +15,7 @@
  */
 
 // Optional: get an email each time an RSVP arrives. Leave "" to disable.
-const NOTIFY_EMAIL = "";
+const NOTIFY_EMAIL = "aviva.marer@gmail.com";
 
 const RSVP_HEADERS = [
   "Submitted", "Party name", "Email", "Phone", "Attending", "Events",
