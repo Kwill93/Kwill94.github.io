@@ -2,7 +2,7 @@
 
 Sports betting research site: live scores and line tickers, model-based picks, live pace projections, news, a pick tracker and betting calculators. It takes no bets.
 
-Live at `https://kwill94.github.io/edge/` once merged to the Pages branch.
+Live at `https://kwill93.github.io/Kwill94.github.io/edge/` once merged to the Pages branch.
 
 - **Data:** ESPN's public site API (`site.api.espn.com`), fetched in the browser every 60s. If it can't be reached, the page shows clearly labeled sample data.
 - **Model (`model.js`):** market consensus (no-vig, averaged across books) blended with power ratings for NFL, NBA and college football (40% weight), or win-loss records for other leagues (35%). Rest adjustments for NBA back-to-backs and football byes. Every price at every book is checked, and picks show only at +2% EV or better. A sanity guard hides picks when the model and market are implausibly far apart.
