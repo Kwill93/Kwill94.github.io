@@ -86,6 +86,7 @@ export async function loadNflverse(season, { gamesText, pbpBuf } = {}) {
       }
     }
   } catch (e) { console.warn('nflverse pbp:', e.message); }
+  out.gamesText = gamesText;
   return out;
 }
 
@@ -164,4 +165,77 @@ export async function loadCfbd(season, key, games) {
   }
   for (const [id, rec] of out) if (!rec.adv.h || !rec.adv.a) out.delete(id);
   return out;
+}
+
+// ---------- NBA official injury report (PDF, published every 15 minutes on game days) ----------
+const NBA_INJ_INDEX = (season) => `https://official.nba.com/nba-injury-report-${season}-${String(season + 1).slice(2)}-season/`;
+
+/** "Porter Jr., Michael" -> "Michael Porter Jr." */
+export function flipName(s) {
+  const i = s.indexOf(',');
+  return i < 0 ? s.trim() : `${s.slice(i + 1).trim()} ${s.slice(0, i).trim()}`.trim();
+}
+
+/**
+ * Parse positioned text items [[x, y, str], ...] (one page, y grows upward) into report rows.
+ * Columns (by x): date <110, time <195, matchup <260, team <420, player <580, status <660, reason.
+ * Team/matchup/date only appear on a team's first row, so they carry forward.
+ */
+export function parseInjuryItems(items, carry = {}) {
+  const col = (x) => (x < 110 ? 'date' : x < 195 ? 'time' : x < 260 ? 'matchup' : x < 420 ? 'team' : x < 580 ? 'player' : x < 660 ? 'status' : 'reason');
+  const body = items.filter(([, y, s]) => y > 60 && y < 470 && s.trim());
+  // group into lines by y (±2)
+  const lines = [];
+  for (const it of body.slice().sort((a, b) => b[1] - a[1] || a[0] - b[0])) {
+    const L = lines.find((l) => Math.abs(l.y - it[1]) <= 2);
+    if (L) L.items.push(it); else lines.push({ y: it[1], items: [it] });
+  }
+  const rows = [];
+  let cur = { ...carry };
+  const join = (its, c) => its.filter((i) => col(i[0]) === c).sort((a, b) => a[0] - b[0]).map((i) => i[2]).join(' ').trim();
+  for (const L of lines) {
+    const d = join(L.items, 'date'), m = join(L.items, 'matchup'), t = join(L.items, 'team'), p = join(L.items, 'player'), st = join(L.items, 'status');
+    if (d) cur.date = d;
+    if (m) cur.matchup = m;
+    if (t) cur.team = t;
+    if (/NOT YET SUBMITTED/i.test(p + ' ' + join(L.items, 'reason'))) { rows.push({ team: cur.team, matchup: cur.matchup, date: cur.date, notSubmitted: true }); continue; }
+    if (p && st) rows.push({ team: cur.team, matchup: cur.matchup, date: cur.date, name: flipName(p), status: st, y: L.y, reasonParts: [] });
+  }
+  // reasons: every reason-column fragment goes to the nearest player row within 12 units
+  for (const it of body.filter((i) => col(i[0]) === 'reason')) {
+    let best = null;
+    for (const r of rows) if (r.y != null && Math.abs(r.y - it[1]) <= 12 && (!best || Math.abs(r.y - it[1]) < Math.abs(best.y - it[1]))) best = r;
+    if (best) best.reasonParts.push(it);
+  }
+  for (const r of rows) {
+    if (r.reasonParts) {
+      r.reason = r.reasonParts.sort((a, b) => b[1] - a[1] || a[0] - b[0]).map((i) => i[2]).join(' ').replace(/\s+/g, ' ').replace(/^Injury\/Illness - /, '').trim();
+      delete r.reasonParts; delete r.y;
+    }
+  }
+  return { rows, carry: cur };
+}
+
+/** Latest official report -> { url, published, rows: [{team, matchup, date, name, status, reason}] } */
+export async function loadNbaOfficialInjuries(season, getDocument) {
+  const ua = { 'user-agent': 'Mozilla/5.0 (EdgeBoard data refresh)' };
+  const html = await (await fetch(NBA_INJ_INDEX(season), { headers: ua })).text();
+  const links = [...new Set([...html.matchAll(/https?:[^"' ]+Injury-Report_(\d{4}-\d{2}-\d{2})_(\d{2})_?(\d{2})?(AM|PM)\.pdf/g)].map((m) => m[0]))];
+  const stamp = (u) => {
+    const m = u.match(/Injury-Report_(\d{4}-\d{2}-\d{2})_(\d{2})_?(\d{2})?(AM|PM)/);
+    let h = Number(m[2]) % 12 + (m[4] === 'PM' ? 12 : 0);
+    return `${m[1]}T${String(h).padStart(2, '0')}:${m[3] || '00'}`;
+  };
+  if (!links.length) throw new Error('no report links on index page');
+  const url = links.sort((a, b) => stamp(a).localeCompare(stamp(b))).at(-1);
+  const buf = new Uint8Array(await (await fetch(url, { headers: ua })).arrayBuffer());
+  const doc = await getDocument({ data: buf, useSystemFonts: true }).promise;
+  let carry = {}, rows = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const tc = await (await doc.getPage(i)).getTextContent();
+    const items = tc.items.filter((t) => t.str.trim()).map((t) => [Math.round(t.transform[4]), Math.round(t.transform[5]), t.str]);
+    const res = parseInjuryItems(items, carry);
+    rows = rows.concat(res.rows); carry = res.carry;
+  }
+  return { url, published: stamp(url) + ' ET', rows };
 }

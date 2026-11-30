@@ -1,0 +1,47 @@
+name: Refresh injury reports (NBA official, every 15 min)
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Every 15 minutes, 10:00 AM - 11:45 PM Eastern (15:00-04:45 UTC), when the NBA publishes reports
+    - cron: "7,22,37,52 15-23,0-4 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-injuries
+  cancel-in-progress: true
+
+jobs:
+  injuries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Install script dependencies
+        run: npm ci --prefix edge/scripts --no-audit --no-fund
+      - name: Fetch ESPN + official NBA injury reports
+        run: node edge/scripts/update-data.mjs --injuries-only
+      - name: Commit if changed
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tmp=$(mktemp); cp edge/data/injuries.json "$tmp"
+          for i in 1 2 3 4; do
+            git fetch -q origin "$GITHUB_REF_NAME"
+            git reset -q --hard "origin/$GITHUB_REF_NAME"
+            cp "$tmp" edge/data/injuries.json
+            git add edge/data/injuries.json
+            if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+            git commit -q -m "Refresh injury reports"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

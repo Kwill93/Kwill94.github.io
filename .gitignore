@@ -5,3 +5,4 @@ bar-mitzvah/qr-rsvp*
 bar-mitzvah/share/
 bar-mitzvah/print/
 edge/.cache/
+node_modules/

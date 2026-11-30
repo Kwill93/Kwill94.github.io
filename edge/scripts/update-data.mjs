@@ -17,7 +17,7 @@ import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLeague, etYmd } from './model-lib.mjs';
-import { loadNflverse, loadCfbd, geocode, gameWeather } from './sources.mjs';
+import { loadNflverse, loadCfbd, geocode, gameWeather, loadNbaOfficialInjuries, parseCSV } from './sources.mjs';
 
 const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
@@ -241,9 +241,120 @@ async function updateInjuries() {
       }
       out.leagues[key] = teams;
       console.log(`injuries ${key}: ${n} players on ${Object.keys(teams).length} teams`);
+      if (key === 'nba') {
+        const names = Object.fromEntries((json.injuries || []).map((t) => [t.displayName, t.id]));
+        await mergeNbaOfficial(teams, names, out).catch((e) => console.warn('NBA official report failed:', e.message));
+      }
     } catch (e) { console.warn(`injuries ${key} failed: ${e.message}`); }
   }
-  await writeFile(join(DATA_DIR, 'injuries.json'), JSON.stringify(out));
+  // only rewrite when something other than the timestamp changed (keeps the 15-minute job quiet)
+  const path = join(DATA_DIR, 'injuries.json'), prev = await readJSON(path, null);
+  const strip = (o) => JSON.stringify({ ...o, updated: null, official: o?.official ? { ...o.official, checked: null } : null });
+  if (prev && strip(prev) === strip(out)) { console.log('injuries unchanged'); return false; }
+  await writeFile(path, JSON.stringify(out));
+  return true;
+}
+
+// Official NBA report overrides ESPN's status for every player it lists.
+const normN = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+async function mergeNbaOfficial(teams, nameToId, out) {
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const ratings = await readJSON(join(DATA_DIR, 'ratings.json'), { leagues: {} });
+  for (const [id, t] of Object.entries(ratings.leagues?.nba?.teams || {})) nameToId[t.name] = nameToId[t.name] || id;
+  const rep = await loadNbaOfficialInjuries(seasonYear(), getDocument);
+  let matched = 0, added = 0;
+  const notSubmitted = new Set();
+  for (const r of rep.rows) {
+    const tid = nameToId[r.team];
+    if (!tid) continue;
+    if (r.notSubmitted) { notSubmitted.add(tid); continue; }
+    const list = teams[tid] || (teams[tid] = []);
+    const hit = list.find((x) => normN(x.n) === normN(r.name));
+    if (hit) { hit.st = r.status; hit.src = 'nba'; hit.reason = r.reason; matched++; }
+    else { list.push({ id: null, n: r.name, pos: '', st: r.status, c: '', reason: r.reason, src: 'nba' }); added++; }
+  }
+  out.official = { published: rep.published, url: rep.url, checked: new Date().toISOString(), notSubmitted: [...notSubmitted] };
+  console.log(`NBA official report ${rep.published}: ${rep.rows.length} rows, ${matched} matched ESPN entries, ${added} added, ${notSubmitted.size} teams not yet submitted`);
+}
+
+// ---------- head-to-head history for upcoming games ----------
+let RESULTS = {};          // this season's finals by league (from updateRatings)
+let NFL_GAMES_TEXT = null; // nflverse schedule (all seasons, with lines)
+const H2H = { nba: { past: 4, types: [2, 3], endYear: true, days: 7 }, nhl: { past: 4, types: [2, 3], endYear: true, days: 7 },
+  ncaab: { past: 3, types: [2, 3], endYear: true, days: 3 }, ncaaf: { past: 4, types: [2, 3], endYear: false, days: 8 }, epl: { past: 3, types: [null], endYear: false, days: 8 } };
+const NFLV_TO_ESPN = { LA: 'LAR', STL: 'LAR', WAS: 'WSH', OAK: 'LV', SD: 'LAC' };
+
+async function teamSeason(key, teamId, season, type, cache) {
+  const ck = `${key}:${teamId}:${season}:${type ?? ''}`;
+  if (ck in cache) return cache[ck];
+  const { json } = await getJSON(`${ESPN}${LEAGUES[key].path}/teams/${teamId}/schedule?season=${season}${type ? `&seasontype=${type}` : ''}`);
+  const sc = (x) => (x.score && typeof x.score === 'object' ? Number(x.score.value ?? x.score.displayValue) : Number(x.score));
+  const games = (json.events || []).map((ev) => {
+    const c = ev.competitions?.[0];
+    if (!c || new Date(ev.date) > new Date()) return null;
+    const H = c.competitors?.find((x) => x.homeAway === 'home'), A = c.competitors?.find((x) => x.homeAway === 'away');
+    if (!H || !A) return null;
+    const g = { id: ev.id, d: ev.date, hid: H.team.id, aid: A.team.id, h: H.team.abbreviation, a: A.team.abbreviation, hs: sc(H), as: sc(A),
+      po: ev.seasonType?.type === 3 ? 1 : 0, n: c.neutralSite ? 1 : 0 };
+    return Number.isFinite(g.hs) && Number.isFinite(g.as) && (g.hs || g.as) ? g : null;
+  }).filter(Boolean);
+  cache[ck] = games;
+  return games;
+}
+
+function nflHistory(homeAbbr, awayAbbr, fromSeason) {
+  if (!NFL_GAMES_TEXT) return [];
+  const rows = parseCSV(NFL_GAMES_TEXT), h = rows.shift(), ix = Object.fromEntries(h.map((x, i) => [x, i]));
+  const ab = (c) => NFLV_TO_ESPN[c] || c;
+  return rows.filter((r) => Number(r[ix.season]) >= fromSeason && r[ix.home_score] !== '' && r[ix.home_score] != null)
+    .filter((r) => { const x = ab(r[ix.home_team]), y = ab(r[ix.away_team]); return (x === homeAbbr && y === awayAbbr) || (x === awayAbbr && y === homeAbbr); })
+    .map((r) => ({ d: `${r[ix.gameday]}T${r[ix.gametime] || '13:00'}:00-05:00`, h: ab(r[ix.home_team]), a: ab(r[ix.away_team]), hs: +r[ix.home_score], as: +r[ix.away_score],
+      po: r[ix.game_type] !== 'REG' ? 1 : 0, n: r[ix.location] === 'Neutral' ? 1 : 0,
+      sp: r[ix.spread_line] !== '' ? -Number(r[ix.spread_line]) : null, tot: r[ix.total_line] !== '' ? Number(r[ix.total_line]) : null }));
+}
+
+async function updateH2H() {
+  const cachePath = join(CACHE_DIR, 'sched-cache.json');
+  const cache = await readJSON(cachePath, {});
+  const out = { updated: new Date().toISOString(), games: {} };
+  for (const key of ['nfl', ...Object.keys(H2H)]) {
+    const L = LEAGUES[key], cfg = H2H[key] || { days: 8 };
+    try {
+      const days = Array.from({ length: cfg.days }, (_, i) => new Date(Date.now() + i * 864e5).toISOString().slice(0, 10).replace(/-/g, ''));
+      const pages = await pool(days, 4, async (d) => { try { return (await getJSON(`${ESPN}${L.path}/scoreboard?dates=${d}&limit=400${L.groups ? `&groups=${L.groups}` : ''}`)).json.events || []; } catch { return []; } });
+      const seen = new Set(), upcoming = [];
+      for (const ev of pages.flat()) {
+        const c = ev.competitions?.[0];
+        if (!c || seen.has(ev.id) || c.status?.type?.state !== 'pre') continue;
+        seen.add(ev.id);
+        const H = c.competitors.find((x) => x.homeAway === 'home'), A = c.competitors.find((x) => x.homeAway === 'away');
+        if (H && A) upcoming.push({ id: ev.id, hid: H.team.id, aid: A.team.id, h: H.team.abbreviation, a: A.team.abbreviation });
+      }
+      const cur = (RESULTS[key] || []).map((g) => ({ d: g.date, hid: g.home.id, aid: g.away.id, h: g.home.abbr, a: g.away.abbr, hs: g.home.score, as: g.away.score,
+        po: 0, n: g.neutral ? 1 : 0, sp: g.line?.spread ?? null, tot: g.line?.total ?? null }));
+      let fetched = 0;
+      for (const u of upcoming) {
+        let past = [];
+        if (key === 'nfl') past = nflHistory(u.h, u.a, seasonYear() - 5).filter((m) => new Date(m.d) < new Date(seasonYear(), 6, 1));
+        else {
+          const curYear = cfg.endYear ? seasonYear() + 1 : seasonYear();
+          for (let s = curYear - cfg.past; s < curYear; s++) for (const t of cfg.types) {
+            const ck = `${key}:${u.hid}:${s}:${t ?? ''}`;
+            if (!(ck in cache)) fetched++;
+            try { past = past.concat(await teamSeason(key, u.hid, s, t, cache)); } catch { /* season unavailable */ }
+          }
+          past = past.filter((m) => (m.hid === u.hid && m.aid === u.aid) || (m.hid === u.aid && m.aid === u.hid));
+        }
+        const now = cur.filter((m) => (m.hid === u.hid && m.aid === u.aid) || (m.hid === u.aid && m.aid === u.hid));
+        const all = [...past, ...now].map(({ hid, aid, id, ...m }) => m);
+        const uniq = [...new Map(all.map((m) => [m.d.slice(0, 10) + m.h, m])).values()].sort((x, y) => new Date(y.d) - new Date(x.d)).slice(0, 12);
+        out.games[u.id] = { league: key, h: u.h, a: u.a, m: uniq };
+      }
+      console.log(`h2h ${key}: ${upcoming.length} upcoming games, ${upcoming.filter((u) => out.games[u.id].m.length).length} with past meetings, ${fetched} schedules fetched`);
+    } catch (e) { console.warn(`h2h ${key} failed: ${e.message}`); }
+  }
+  await writeFile(cachePath, JSON.stringify(cache));
+  await writeFile(join(DATA_DIR, 'h2h.json'), JSON.stringify(out));
 }
 
 // ---------- extra sources: nflverse (NFL), CFBD (college football), Open-Meteo (weather) ----------
@@ -252,6 +363,7 @@ async function attachSources(key, games, wxCache, geoCache) {
   if (key === 'nfl') {
     try {
       NV = await loadNflverse(seasonYear());
+      NFL_GAMES_TEXT = NV.gamesText;
       let n = 0;
       for (const g of games) {
         const x = NV.get(String(g.id));
@@ -350,6 +462,7 @@ async function updateRatings() {
       await attachSources(key, games, wxCache, geoCache);
       const lr = await attachLines(key, games, cache);
       console.log(`lines ${key}: looked up ${lr.fetched}, found ${lr.found}, ${lr.remaining} still to fetch`);
+      RESULTS[key] = games;
       const L = buildLeague(games, LEAGUES[key]);
       out.leagues[key] = L;
       const m = L.model;
@@ -366,6 +479,7 @@ async function updateRatings() {
   await writeFile(boxPath, JSON.stringify(boxCache));
   await writeFile(wxPath, JSON.stringify(wxCache));
   await updateGameday(geoCache).catch((e) => console.warn('gameday:', e.message));
+  await updateH2H().catch((e) => console.warn('h2h:', e.message));
   await writeFile(geoPath, JSON.stringify(geoCache));
   if (!Object.values(out.leagues).some((l) => l.games)) { console.warn('No results fetched; keeping existing ratings.json'); return; }
   await writeFile(join(DATA_DIR, 'ratings.json'), JSON.stringify(out));
@@ -439,6 +553,7 @@ async function updateOdds() {
 if (import.meta.url === `file://${process.argv[1]}`) {
   await mkdir(DATA_DIR, { recursive: true });
   let failed = false;
+  if (args.has('--injuries-only')) { await updateInjuries(); process.exit(0); }
   if (!args.has('--odds-only')) await updateInjuries().catch((e) => console.error('injuries:', e.message));
   if (!args.has('--odds-only')) await updateRatings().catch((e) => { failed = true; console.error('ratings:', e.message); });
   if (!args.has('--ratings-only')) await updateOdds().catch((e) => { failed = true; console.error('odds:', e.message); });

@@ -133,9 +133,11 @@
         if (!side.feed) continue;
         const key = side.list.filter((x) => x.pts > 0 || x.note);
         if (!side.list.length) { out.push(I('🩺', `${t.abbr}: no injuries reported.`)); continue; }
-        const shown = (key.length ? key : side.list).slice(0, 3).map((x) => `${x.n}${x.pos ? ` (${x.pos})` : ''} ${x.st}${x.pts > 0 ? `: ${sgn(-x.pts)} pts` : x.note ? `, ${x.note}` : ''}`);
+        const shown = (key.length ? key : side.list).slice(0, 3).map((x) => `${x.n}${x.pos ? ` (${x.pos})` : ''} ${x.st}${x.reason ? ` [${x.reason}]` : ''}${x.pts > 0 ? `: ${sgn(-x.pts)} pts` : x.note ? `, ${x.note}` : ''}`);
         const more = side.list.length - shown.length;
-        out.push(I('🚑', `${t.abbr} injuries: ${shown.join('; ')}${more > 0 ? `; +${more} more ${g.league === 'nfl' || g.league === 'ncaaf' ? 'depth/IR players' : 'outside the rotation'}` : ''}.` + (side.lost >= 0.5 ? ` Model docks ${t.abbr} ${f1(side.lost)} pts.` : ''), side.lost >= 1 ? 'down' : ''));
+        const official = side.list.some((x) => x.src === 'nba') && a.officialReport ? ` (NBA official report, ${a.officialReport})` : '';
+        out.push(I('🚑', `${t.abbr} injuries${official}: ${shown.join('; ')}${more > 0 ? `; +${more} more ${g.league === 'nfl' || g.league === 'ncaaf' ? 'depth/IR players' : 'outside the rotation'}` : ''}.` + (side.lost >= 0.5 ? ` Model docks ${t.abbr} ${f1(side.lost)} pts.` : ''), side.lost >= 1 ? 'down' : ''));
+        if (a.notSubmitted && a.notSubmitted.includes(t.id)) out.push(I('⏳', `${t.abbr} hasn't submitted its official NBA injury report yet. Check back closer to tip-off.`, 'gold'));
       }
       if (!a.injuries.home.feed && (g.league === 'ncaaf' || g.league === 'ncaab')) out.push(I('🩺', 'No college injury feed is available. Check team news before betting.'));
     }
@@ -156,6 +158,11 @@
         out.push(I(w.wind >= 15 ? '🌬️' : w.precip >= 0.1 ? '🌧️' : '🌤️', `Kickoff forecast${w.city ? ` (${w.city})` : ''}: ${bits.join(', ')}.${adj}`, w.wind >= 15 ? 'gold' : ''));
       }
     }
+    // 9e. head-to-head history (context only)
+    if (a.h2h) {
+      const s2 = h2hSummary(g, a.h2h);
+      if (s2) out.push(I('🤝', s2.text, ''));
+    }
     // 10. rest
     (a.rest?.notes || []).forEach((n) => out.push(I('🛌', `${n.team} ${n.note}: ${n.pts > 0 ? '+' : ''}${n.pts} ${u} in the model.`, n.pts < 0 ? 'down' : 'up')));
     // 11. line movement
@@ -168,6 +175,28 @@
       if (dogModel >= 0.4 && dogModel - dogMkt >= 0.03) out.push(I('🚨', `Upset watch: ${dogT.abbr} wins ${M.pct(dogModel)} of the time in our model vs ${M.pct(dogMkt)} implied by the market.`, 'gold'));
     }
     return out;
+  }
+
+  /** Past meetings from the upcoming home team's point of view. */
+  function h2hSummary(g, h) {
+    const H = g.home, A = g.away, ms = h.m || [];
+    const yrs = { nba: 4, nhl: 4, ncaab: 3, ncaaf: 4, epl: 3, nfl: 5 }[g.league] || 4;
+    if (!ms.length) return { text: `Head-to-head: no meetings in the last ${yrs} seasons.` };
+    let w = 0, l = 0, t = 0, marg = 0, atsW = 0, atsL = 0, ov = 0, un = 0;
+    for (const m of ms) {
+      const hHome = m.h === H.abbr, me = hHome ? m.hs : m.as, op = hHome ? m.as : m.hs, d = me - op;
+      d > 0 ? w++ : d < 0 ? l++ : t++; marg += d;
+      if (m.sp != null) { const c = d + (hHome ? m.sp : -m.sp); c > 0 ? atsW++ : c < 0 && atsL++; }
+      if (m.tot != null) { const x = m.hs + m.as - m.tot; x > 0 ? ov++ : x < 0 && un++; }
+    }
+    const last = ms[0], lastDate = new Date(last.d).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    const lead = w > l ? `${H.abbr} leads ${w}-${l}${t ? '-' + t : ''}` : l > w ? `${A.abbr} leads ${l}-${w}${t ? '-' + t : ''}` : `Series split ${w}-${l}${t ? '-' + t : ''}`;
+    const avgM = marg / ms.length;
+    const bits = [`Head-to-head (last ${ms.length} meeting${ms.length > 1 ? 's' : ''}): ${lead}, average margin ${(avgM >= 0 ? H : A).abbr} ${sgn(Math.abs(avgM))}.`,
+      `Last meeting ${lastDate}: ${last.a} ${last.as}, ${last.h} ${last.hs}${last.po ? ' (playoffs)' : ''}.`];
+    if (atsW + atsL >= 3) bits.push(`${H.abbr} is ${atsW}-${atsL} against the spread in these games; overs ${ov}-${un}.`);
+    bits.push('Shown for context: past meetings add little once current team strength is known, so they aren\'t in the model.');
+    return { text: bits.join(' ') };
   }
 
   function bestMl(books, i) {
