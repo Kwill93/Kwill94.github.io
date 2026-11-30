@@ -49,6 +49,7 @@
     <button class="tab active" data-view="board">Picks Board</button>
     <button class="tab" data-view="live">Live Edges</button>
     <button class="tab" data-view="ratings">Power Ratings</button>
+    <button class="tab" data-view="model">Model Record</button>
     <button class="tab" data-view="news">News</button>
     <button class="tab" data-view="tracker">My Tracker</button>
     <button class="tab" data-view="tools">Bet Tools</button>
@@ -95,6 +96,15 @@
         <div class="league-chips" id="ratingsChips"></div>
       </div>
       <div id="ratingsTable"></div>
+    </section>
+
+    <!-- MODEL RECORD -->
+    <section class="view" id="view-model">
+      <div class="section-head">
+        <h2>Model Record</h2>
+        <span class="muted small">Every game this season, predicted using only games played before it, then graded against what happened and against ESPN's closing line.</span>
+      </div>
+      <div class="model-grid" id="modelCards"></div>
     </section>
 
     <!-- NEWS -->
@@ -162,8 +172,10 @@
           <li><strong>Market probability.</strong> Moneylines from every US sportsbook we track, with each book's built-in cut removed, averaged into one consensus probability. Betting markets are sharp, so this is the anchor.</li>
           <li><strong>Power ratings (NFL, NBA, college football).</strong> Every final score this season is fed into a rating model that estimates how many points better or worse each team is than average. It adjusts for opponent and home field, caps blowouts, and weights recent games more. A second model splits that into offense and defense to project totals. See the Power Ratings tab.</li>
           <li><strong>Rest.</strong> NBA teams on the second night of a back-to-back lose about 1.5 points. Football teams coming off a bye gain a little.</li>
-          <li><strong>Other leagues</strong> use win-loss records, shrunk toward .500 early in the season, plus home field.</li>
-          <li><strong>Blend.</strong> The model gets 40% weight (35% for record-only leagues) and the market 60–65%. Models nudge the market rather than replace it.</li>
+          <li><strong>Backtested and tuned.</strong> Each week of the season is re-run blind: the model is trained only on earlier games and predicts that week. Those predictions set its recency and shrinkage settings, its error size, and how much it should be trusted against the market. Results are on the Model Record tab.</li>
+          <li><strong>Leagues:</strong> power ratings cover the NFL, NBA, college football, college basketball, NHL and Premier League. Anything else falls back to win-loss records plus home field.</li>
+          <li><strong>Blend.</strong> The model's weight against the market is learned from the backtest (10–60%, defaulting to 40%). Spreads are blended in points and moneylines in win probability.</li>
+          <li><strong>Insights on every game.</strong> Projected score, model vs market, fair price, matchup ranks, form, streaks, against-the-spread and over/under trends, home/road splits, rest, line moves and upset alerts. Games without a bettable edge still get a lean, live games get a live win probability, and finished games are graded.</li>
           <li><strong>Line shopping.</strong> Every spread, moneyline and total at every book is priced against the blended projection, and the best one is shown with the book offering it. A pick shows only when expected value is above +2%.</li>
           <li><strong>Confidence and stake.</strong> Stars scale with EV. Suggested units are quarter-Kelly, capped at 3 units (1 unit = 1% of bankroll).</li>
         </ol>
@@ -185,6 +197,7 @@
   </footer>
 
   <script src="model.js"></script>
+  <script src="insights.js"></script>
   <script src="demo.js"></script>
   <script src="app.js"></script>
 </body>
