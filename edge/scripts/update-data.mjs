@@ -34,7 +34,10 @@ async function getJSON(url, tries = 3) {
     try {
       const r = await fetch(url, { headers: { 'user-agent': 'edgeboard-data-refresh' } });
       if (r.ok) return { json: await r.json(), headers: r.headers };
-      if (r.status === 401 || r.status === 422 || r.status === 404) throw Object.assign(new Error(`${r.status} ${url.replace(/apiKey=[^&]+/, 'apiKey=***')}`), { fatal: true });
+      if (r.status === 401 || r.status === 422 || r.status === 404) {
+        const body = (await r.text().catch(() => '')).slice(0, 300).replace(/[0-9a-f]{32}/gi, '***');
+        throw Object.assign(new Error(`${r.status} ${url.replace(/apiKey=[^&]+/, 'apiKey=***')} :: ${body}`), { fatal: true });
+      }
     } catch (e) { if (e.fatal || i === tries - 1) throw e; }
     await sleep(800 * (i + 1));
   }
@@ -194,7 +197,8 @@ function slimEvent(ev) {
 }
 
 async function updateOdds() {
-  const key = process.env.ODDS_API_KEY;
+  const key = (process.env.ODDS_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+  if (key) console.log(`odds: key length ${key.length}`);
   if (!key) { console.log('ODDS_API_KEY not set; skipping odds'); return; }
   const outPath = join(DATA_DIR, 'odds.json');
   const prev = await readJSON(outPath, null);
