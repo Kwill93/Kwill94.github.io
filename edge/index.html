@@ -172,6 +172,8 @@
           <li><strong>Market probability.</strong> Moneylines from every US sportsbook we track, with each book's built-in cut removed, averaged into one consensus probability. Betting markets are sharp, so this is the anchor.</li>
           <li><strong>Power ratings.</strong> Every final score this season is fed into a rating model that estimates how many points better or worse each team is than average. It adjusts for opponent and home field, caps blowouts, and weights recent games more. A second model splits that into offense and defense to project totals. See the Power Ratings tab.</li>
           <li><strong>Efficiency stats.</strong> Football ratings can be built from yards per play and turnovers (counted at half weight, since turnovers are partly luck), with the points each is worth learned from this season. Basketball ratings can use points per possession and pace, and discount opponents' hot or cold three-point shooting. The backtest compares this against scores alone and uses whichever predicts better in each league.</li>
+          <li><strong>Data sources.</strong> ESPN for scores, box scores, closing lines and injury reports. nflverse play-by-play for NFL expected points added (EPA) per play, success rate and starting quarterbacks. CollegeFootballData.com for college football EPA, when its key is set. Open-Meteo for kickoff wind, temperature and rain. The Odds API for prices across sportsbooks.</li>
+          <li><strong>Weather.</strong> Wind is the weather effect that reliably moves football scoring. The model learns, from this season's outdoor games, how much each mph over 10 changes the total, and applies it to the kickoff forecast.</li>
           <li><strong>Injuries.</strong> Each basketball player's value comes from his box scores (game score above a replacement-level player). In football the model tracks the starting quarterback. The backtest learns how many points a missing player actually cost this season, and ESPN's live NFL and NBA injury reports apply it, weighted by status (Out, Doubtful, Questionable). Players already out for a while don't count again, because the ratings already reflect games without them.</li>
           <li><strong>Rest.</strong> NBA teams on the second night of a back-to-back lose about 1.5 points. Football teams coming off a bye gain a little.</li>
           <li><strong>Backtested and tuned.</strong> Each week of the season is re-run blind: the model is trained only on earlier games and predicts that week. Those predictions set its recency and shrinkage settings, its error size, and how much it should be trusted against the market. Results are on the Model Record tab.</li>
@@ -194,7 +196,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>EdgeBoard does not take bets or link to sportsbooks. Data: ESPN public feeds and The Odds API. Odds may be delayed; check your book before betting.</p>
+    <p>EdgeBoard does not take bets or link to sportsbooks. Data: ESPN, nflverse, Open-Meteo, CollegeFootballData and The Odds API. Odds may be delayed; check your book before betting.</p>
     <p>Gambling problem? Call <strong>1-800-GAMBLER</strong>. 21+.</p>
   </footer>
 

@@ -42,6 +42,7 @@
       if (Math.abs(P.rest) >= 0.05) bits.push(`rest ${sgn(P.rest)}`);
       if (Math.abs(P.injuries) >= 0.05) bits.push(`injuries ${sgn(P.injuries)}`);
       if (Math.abs(P.bias) >= 0.05) bits.push(`home-field adj. this season ${sgn(P.bias)}`);
+      if (a.weather && a.weather.adj) bits.push(`(total: wind ${sgn(a.weather.adj)})`);
       out.push(I('🧮', `Model math (${H.abbr} view): ${bits.join(', ')} = ${sgn(a.modelMargin)}${a.pace ? `, at ${f1(a.pace.poss)} projected possessions` : ''}.`));
     }
     // 3. fair price
@@ -61,7 +62,13 @@
       }
       // 4b. efficiency (the stats the ratings are built from)
       const eh = rh.eff, ea = ra.eff, kh = rh.effRank || {}, ka = ra.effRank || {}, n = rh.of || 30;
-      if (eh && ea && eh.ypp != null) {
+      if (eh && ea && eh.epa != null && ea.epa != null) {
+        const pair = [[H, eh, kh, A, ea, ka], [A, ea, ka, H, eh, kh]].map(([o, oe, ok, d, de, dk]) => ({ o, d,
+          txt: `${o.abbr} offense ${oe.epa >= 0 ? '+' : ''}${oe.epa.toFixed(3)} EPA/play (${ord(ok.epa)}) vs ${d.abbr} defense allowing ${de.epaAllowed >= 0 ? '+' : ''}${de.epaAllowed.toFixed(3)} (${ord(dk.epaAllowed)})`, gap: (dk.epaAllowed || 0) - (ok.epa || 0) }));
+        const best = pair.sort((x, y) => Math.abs(y.gap) - Math.abs(x.gap))[0];
+        out.push(I('📏', `Expected points added per play (nflverse play-by-play): ${best.txt}. Success rate ${H.abbr} ${(eh.sr * 100).toFixed(0)}% vs ${A.abbr} ${(ea.sr * 100).toFixed(0)}%.`, Math.abs(best.gap) >= n / 3 ? 'up' : ''));
+      }
+      if (eh && ea && eh.ypp != null && eh.epa == null) {
         const pair = [[H, eh, kh, A, ea, ka], [A, ea, ka, H, eh, kh]].map(([o, oe, ok, d, de, dk]) => ({ o, d, txt: `${o.abbr} gains ${oe.ypp} yds/play (${ord(ok.ypp)}) vs ${d.abbr} allowing ${de.yppAllowed} (${ord(dk.yppAllowed)})`, gap: (dk.yppAllowed || 0) - (ok.ypp || 0) }));
         const best = pair.sort((x, y) => Math.abs(y.gap) - Math.abs(x.gap))[0];
         out.push(I('📏', `Efficiency: ${best.txt}.`, Math.abs(best.gap) >= n / 3 ? 'up' : ''));
@@ -131,6 +138,23 @@
         out.push(I('🚑', `${t.abbr} injuries: ${shown.join('; ')}${more > 0 ? `; +${more} more ${g.league === 'nfl' || g.league === 'ncaaf' ? 'depth/IR players' : 'outside the rotation'}` : ''}.` + (side.lost >= 0.5 ? ` Model docks ${t.abbr} ${f1(side.lost)} pts.` : ''), side.lost >= 1 ? 'down' : ''));
       }
       if (!a.injuries.home.feed && (g.league === 'ncaaf' || g.league === 'ncaab')) out.push(I('🩺', 'No college injury feed is available. Check team news before betting.'));
+    }
+    // 9c. starting QB change (nflverse projected starters)
+    for (const [t, side] of [[H, a.injuries?.home], [A, a.injuries?.away]]) {
+      if (side && side.qbChange) out.push(I('🔁', `QB change: ${side.qbChange.listed} is listed to start for ${t.abbr} instead of ${side.qbChange.usual}. ` +
+        (side.qbChange.pts >= 0.3 ? `The model docks ${t.abbr} ${f1(side.qbChange.pts)} pts (${side.qbChange.usual}'s EPA value over a replacement QB).`
+          : `${side.qbChange.usual}'s EPA per dropback this season is near replacement level, so the model expects little drop-off.`), side.qbChange.pts >= 0.3 ? 'down' : 'gold'));
+    }
+    // 9d. weather
+    if (a.weather) {
+      const w = a.weather;
+      if (w.indoor) out.push(I('🏟️', `Indoors${w.venue ? ` (${w.venue})` : ''}: weather isn't a factor.`));
+      else if (w.wind != null) {
+        const bits = [`${Math.round(w.wind)} mph wind${w.gust ? ` (gusts ${Math.round(w.gust)})` : ''}`, w.temp != null ? `${w.temp}°F` : null, w.precip ? `${w.precip} in. of rain` : null].filter(Boolean);
+        const adj = w.adj ? ` Wind takes ${f1(Math.abs(w.adj))} pts off the model total (learned: ${w.beta} pts per mph over 10)` +
+          (a.weightT < 0.05 ? '. The market already prices wind well here, so the projection stays with the market total.' : '.') : w.wind <= 10 ? ' Calm enough not to affect scoring.' : '';
+        out.push(I(w.wind >= 15 ? '🌬️' : w.precip >= 0.1 ? '🌧️' : '🌤️', `Kickoff forecast${w.city ? ` (${w.city})` : ''}: ${bits.join(', ')}.${adj}`, w.wind >= 15 ? 'gold' : ''));
+      }
     }
     // 10. rest
     (a.rest?.notes || []).forEach((n) => out.push(I('🛌', `${n.team} ${n.note}: ${n.pts > 0 ? '+' : ''}${n.pts} ${u} in the model.`, n.pts < 0 ? 'down' : 'up')));

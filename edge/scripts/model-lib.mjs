@@ -63,9 +63,23 @@ const actualMargin = (g) => g.home.score - g.away.score;
 const possOf = (b) => b[1] - b[6] + b[7] + 0.44 * b[5];
 export const gamePoss = (g) => (possOf(g.box.h) + possOf(g.box.a)) / 2;
 const ypp = (b) => b[1] / Math.max(1, b[0]);
+const epaPP = (a) => a[1] / Math.max(1, a[0]);
+const srt = (a) => a[2] / Math.max(1, a[0]);
 
 /** League context from training games only: average pace, 3-point %, and football's yards/turnover → points coefficients. */
-function effContext(train, P) {
+function effContext(train, P, mode = 'box') {
+  if (mode === 'adv') {
+    // football EPA (nflverse / CFBD): margin = b0 + b1·ΔEPA/play + b2·Δsuccess rate
+    const wa = train.filter((g) => g.adv);
+    if (P.box !== 'football' || wa.length < 30) return null;
+    const X = new Float64Array(9), y = new Float64Array(3);
+    for (const g of wa) {
+      const r = [1, epaPP(g.adv.h) - epaPP(g.adv.a), srt(g.adv.h) - srt(g.adv.a)], m = actualMargin(g);
+      for (let i = 0; i < 3; i++) { y[i] += r[i] * m; for (let j = 0; j < 3; j++) X[i * 3 + j] += r[i] * r[j]; }
+    }
+    for (let i = 0; i < 3; i++) X[i * 3 + i] += 1e-6;
+    return { kind: 'fa', coef: Array.from(solve(X, y, 3)), n: wa.length };
+  }
   const wb = train.filter((g) => g.box);
   if (P.box === 'basketball') {
     if (wb.length < 20) return null;
@@ -89,6 +103,11 @@ function effContext(train, P) {
 
 /** Margin the efficiency stats say the game "should" have had (basketball: per average-pace game). */
 function deserved(g, ctx) {
+  if (ctx && ctx.kind === 'fa') {
+    if (!g.adv) return null;
+    const [b0, b1, b2] = ctx.coef;
+    return b0 + b1 * (epaPP(g.adv.h) - epaPP(g.adv.a)) + b2 * (srt(g.adv.h) - srt(g.adv.a));
+  }
   if (!ctx || !g.box) return null;
   if (ctx.kind === 'b') {
     const luck = (b) => b[2] - b[3] * ctx.l3;   // threes made above expectation
@@ -151,11 +170,11 @@ function fitPace(games, ids, idx, P, now) {
 function buildRosters(train, P) {
   const byTeam = new Map();
   for (const g of train) {
-    if (!g.players) continue;
+    if (!g.players && !g.qbStart) continue;
     for (const [s, t] of [['h', g.home], ['a', g.away]]) {
-      if (!g.players[s]) continue;
+      if (!(g.players && g.players[s]) && !(g.qbStart && g.qbStart[s])) continue;
       if (!byTeam.has(t.id)) byTeam.set(t.id, []);
-      byTeam.get(t.id).push({ date: g.date, pl: g.players[s] });
+      byTeam.get(t.id).push({ date: g.date, pl: (g.players && g.players[s]) || [], qbStart: g.qbStart && g.qbStart[s], qbStats: g.qbStats && g.qbStats[s] });
     }
   }
   const out = new Map();
@@ -173,6 +192,26 @@ function buildRosters(train, P) {
         .filter((a) => a.apps >= 0.5 && a.min >= 15)
         .map((a) => ({ ...a, value: Math.max(0, a.gs - 0.25 * a.min) }));   // game score above a replacement-level player
       out.set(tid, { regs });
+    } else if (list.some((gm) => gm.qbStart)) {
+      // nflverse: official starters + EPA per dropback (value = EPA above a replacement QB per game)
+      const starts = new Map();
+      for (const gm of last3) if (gm.qbStart) starts.set(gm.qbStart.id, (starts.get(gm.qbStart.id) || 0) + 1);
+      const sid = [...starts.entries()].sort((x, y) => y[1] - x[1])[0]?.[0];
+      let db = 0, epa = 0, gms = 0, name = null;
+      for (const gm of list) {
+        if (gm.qbStart?.id === sid) name = gm.qbStart.n;
+        const q = gm.qbStats && gm.qbStats[sid];
+        if (q) { db += q[0]; epa += q[1]; gms++; }
+      }
+      const perGame = gms ? db / gms : 35;
+      // shrink small samples hard (a hot half-season is not a true talent level)
+      const value = sid && db ? Math.max(0, (epa / db + 0.10) * perGame * (db / (db + 300))) : 0;
+      const skill = new Map();
+      for (const gm of recent) for (const [id, nm, role, v] of gm.pl || []) if (role !== 'QB') {
+        const a = skill.get(id) || { id, name: nm, role, v: 0 }; a.v += v; skill.set(id, a);
+      }
+      out.set(tid, { qb: sid ? { id: sid, name, value, epa: db ? epa / db : null, db } : null, epaMode: true,
+        skill: [...skill.values()].sort((x, y) => y.v - x.v).slice(0, 4) });
     } else {
       const att = new Map();
       for (const gm of last3) for (const [id, name, role, v] of gm.pl) if (role === 'QB') {
@@ -193,6 +232,10 @@ function buildRosters(train, P) {
 /** Value missing from this game: basketball = sum of absent recent regulars' value; football = 1 if the usual QB didn't start. */
 function lostValue(g, side, rosters, P) {
   const t = side === 'h' ? g.home : g.away, R = rosters.get(t.id), pl = g.players && g.players[side];
+  if (R && R.epaMode) {
+    const st = g.qbStart && g.qbStart[side];
+    return R.qb && st && st.id && st.id !== R.qb.id ? Math.min(R.qb.value, 10) : 0;
+  }
   if (!R || !pl) return 0;
   if (P.box === 'basketball') {
     const played = new Set(pl.map((p) => p[0]));
@@ -208,7 +251,7 @@ function lostValue(g, side, rosters, P) {
  * Train on games before each weekly checkpoint, predict the following week.
  * opts.alpha: null = scores-only (legacy); 0..1 = weight on deserved margin (efficiency variants, with pace).
  */
-export function walkForward(games, P, { totals = false, alpha = null } = {}) {
+export function walkForward(games, P, { totals = false, alpha = null, mode = 'box' } = {}) {
   const sorted = games.slice().sort((x, y) => new Date(x.date) - new Date(y.date));
   if (sorted.length < 30) return [];
   const first = new Date(sorted[0].date).getTime(), last = new Date(sorted.at(-1).date).getTime();
@@ -220,7 +263,8 @@ export function walkForward(games, P, { totals = false, alpha = null } = {}) {
     if (train.length < 20 || !test.length) continue;
     const { ids, idx } = index(train);
     const pr = priors(train, ids, idx, P);
-    const ctx = P.box ? effContext(train, P) : null;
+    const ctx = P.box ? effContext(train, P, alpha != null ? mode : 'box') : null;
+    const bctx = mode === 'adv' && P.box === 'basketball' ? null : ctx;
     const eff = alpha != null && ctx;
     const target = eff ? (g) => { const d = deserved(g, ctx), act = actualMargin(g) * paceNorm(g, ctx); return d == null ? act : alpha * d + (1 - alpha) * act; } : actualMargin;
     const r = fitMargin(train, ids, idx, P, t, pr, target);
@@ -244,7 +288,8 @@ export function walkForward(games, P, { totals = false, alpha = null } = {}) {
         p.rawTotalPace = (2 * ptsP.mu + ptsP.off[h] - ptsP.def[a] + ptsP.off[a] - ptsP.def[h]) * pp;
         p.predTotalPace = p.rawTotalPace + biasTP;
       }
-      if (rosters && g.players) { p.lostH = lostValue(g, 'h', rosters, P); p.lostA = lostValue(g, 'a', rosters, P); }
+      if (rosters && (g.players || g.qbStart)) { p.lostH = lostValue(g, 'h', rosters, P); p.lostA = lostValue(g, 'a', rosters, P); }
+      if (g.wx && g.wx.wind != null && !g.wx.indoor) p.wind = g.wx.wind;
       week.push(p);
     }
     for (const p of week) {
@@ -253,6 +298,7 @@ export function walkForward(games, P, { totals = false, alpha = null } = {}) {
       if (p.rawTotal != null) { bt += p.actualTotal - p.rawTotal; btp += p.actualTotal - (p.rawTotalPace ?? p.rawTotal); btn++; }
     }
   }
+  preds.qbEpa = sorted.some((g) => g.qbStart);
   preds.bias = bmn ? bm / bmn : 0;
   preds.totalBias = btn ? bt / btn : 0;
   preds.totalBiasPace = btn ? btp / btn : 0;
@@ -276,7 +322,8 @@ export function tune(games, P) {
 /** Impact of a missing unit of value, shrunk toward a prior: least squares on backtest residuals. */
 function learnAbsence(preds, P) {
   const rows = preds.filter((p) => p.lostH != null && (p.lostH || p.lostA));
-  const prior = P.box === 'football' ? 3.0 : 0.35, max = P.box === 'football' ? 7 : 0.8;
+  const epaMode = P.box === 'football' && preds.qbEpa;
+  const prior = epaMode ? 0.7 : P.box === 'football' ? 3.0 : 0.35, max = epaMode ? 1.5 : P.box === 'football' ? 7 : 0.8;
   if (!rows.length) return { beta: prior, events: 0, gain: 0, prior: true };
   const x2 = avg(rows.map((p) => (p.lostA - p.lostH) ** 2));
   let num = 0, den = 0;
@@ -343,7 +390,19 @@ function record(list, lean, result) {
   return r;
 }
 
-const VARIANTS = { scores: null, eff50: 0.5, eff100: 1 };
+const VARIANTS = { scores: [null], eff50: [0.5, 'box'], eff100: [1, 'box'], adv50: [0.5, 'adv'], adv100: [1, 'adv'] };
+
+/** Wind effect on totals (pts per mph above 10), least squares on backtest residuals, shrunk toward a prior. */
+function learnWind(preds) {
+  const rows = preds.filter((p) => p.wind != null && p.predTotal != null);
+  const prior = -0.25;
+  if (rows.length < 20) return { beta: prior, games: rows.length, prior: true };
+  let num = 0, den = 0;
+  for (const p of rows) { const x = Math.max(0, p.wind - 10); num += (p.actualTotal - p.predTotal) * x; den += x * x; }
+  const windy = rows.filter((p) => p.wind > 10);
+  const k = 30 * (windy.length ? avg(windy.map((p) => (p.wind - 10) ** 2)) : 25);   // prior worth ~30 windy games
+  return { beta: +Math.min(0.1, Math.max(-0.6, (num + k * prior) / (den + k))).toFixed(3), games: rows.length, windy: windy.length };
+}
 
 /** Full-season fit + every per-team stat the site turns into insights. */
 export function buildLeague(games, P0, now = new Date()) {
@@ -354,9 +413,11 @@ export function buildLeague(games, P0, now = new Date()) {
 
   // 1. pick the margin model by blind backtest error
   const runs = {};
-  for (const [name, alpha] of Object.entries(VARIANTS)) {
-    if (alpha != null && (!P.box || boxN < 40)) continue;
-    const preds = walkForward(games, P, { totals: !!P.totals, alpha });
+  const advN = games.filter((g) => g.adv).length;
+  for (const [name, [alpha, mode]] of Object.entries(VARIANTS)) {
+    if (alpha != null && mode === 'box' && (!P.box || boxN < 40)) continue;
+    if (mode === 'adv' && (P.box !== 'football' || advN < 40)) continue;
+    const preds = walkForward(games, P, { totals: !!P.totals, alpha, mode });
     if (preds.length) runs[name] = preds;
   }
   const variantRmse = Object.fromEntries(Object.entries(runs).map(([k, v]) => [k, +Math.sqrt(mse(v)).toFixed(3)]));
@@ -372,8 +433,11 @@ export function buildLeague(games, P0, now = new Date()) {
   // 3. absences: learn points lost per unit of missing value, then include it in the scorecard
   const absence = P.box ? learnAbsence(preds, P) : null;
   if (absence) preds.forEach((p) => { if (p.lostH != null) p.pred += absence.beta * (p.lostA - p.lostH); });
+  // 3b. weather: wind lowers football totals
+  const wind = P.box === 'football' ? learnWind(preds) : null;
+  if (wind) preds.forEach((p) => { if (p.wind != null && p.predTotal != null) p.predTotal += wind.beta * Math.max(0, p.wind - 10); });
 
-  const model = { ...evaluate(preds, P), variant, variantRmse, totalsPace, absence, boxGames: boxN,
+  const model = { ...evaluate(preds, P), variant, variantRmse, totalsPace, absence, wind, boxGames: boxN, advGames: advN,
     bias: +(preds.bias || 0).toFixed(2), totalBias: +((totalsPace ? preds.totalBiasPace : preds.totalBias) || 0).toFixed(2),
     halfLife: P.halfLife, lambda: P.lambda, tuned: tuned.tuned, hfa: P.hfa };
 
@@ -381,21 +445,23 @@ export function buildLeague(games, P0, now = new Date()) {
   const sorted = games.slice().sort((x, y) => new Date(x.date) - new Date(y.date));
   const { ids, idx } = index(sorted);
   const pr = priors(sorted, ids, idx, P);
-  const ctx = P.box ? effContext(sorted, P) : null;
-  const alpha = VARIANTS[variant];
+  const [alpha, vmode] = VARIANTS[variant];
+  const ctx = P.box ? effContext(sorted, P, alpha != null ? vmode : 'box') : null;
   const eff = alpha != null && ctx;
   const target = eff ? (g) => { const d = deserved(g, ctx), act = actualMargin(g) * paceNorm(g, ctx); return d == null ? act : alpha * d + (1 - alpha) * act; } : actualMargin;
   const r = fitMargin(sorted, ids, idx, P, now, pr, target);
-  const pace = ctx && ctx.kind === 'b' ? fitPace(sorted, ids, idx, P, now) : null;
-  const pts = fitPoints(sorted, ids, idx, P, now, pr, totalsPace ? (g) => paceNorm(g, ctx) : () => 1);
+  const bc = P.box === 'basketball' ? effContext(sorted, P, 'box') : null;
+  const pace = bc ? fitPace(sorted, ids, idx, P, now) : null;
+  const pts = fitPoints(sorted, ids, idx, P, now, pr, totalsPace ? (g) => paceNorm(g, bc) : () => 1);
   const rosters = P.box ? buildRosters(sorted, P) : null;
   if (ctx) model.context = ctx.kind === 'b' ? { avgPoss: +ctx.avgPoss.toFixed(1), threePct: +ctx.l3.toFixed(3) }
+    : ctx.kind === 'fa' ? { pointsPerEpaPerPlay: +ctx.coef[1].toFixed(1), pointsPerSuccessRate: +(ctx.coef[2] / 100).toFixed(2) }
     : { pointsPerYardPerPlay: +ctx.coef[1].toFixed(2), pointsPerTurnover: +ctx.coef[2].toFixed(2) };
-  model.marginPace = !!(eff && pace);
+  model.marginPace = !!(eff && pace && ctx.kind === 'b');
 
   // per-team aggregates
   const T2 = ids.map((id) => ({ id, gp: 0, w: 0, l: 0, t: 0, pf: 0, pa: 0, home: { w: 0, l: 0, m: 0, n: 0 }, away: { w: 0, l: 0, m: 0, n: 0 },
-    ats: { w: 0, l: 0, p: 0 }, ou: { o: 0, u: 0, p: 0 }, log: [], resid: [], oppR: [], bx: { n: 0, o: new Array(8).fill(0), d: new Array(8).fill(0), poss: 0 } }));
+    ats: { w: 0, l: 0, p: 0 }, ou: { o: 0, u: 0, p: 0 }, log: [], resid: [], oppR: [], bx: { n: 0, o: new Array(8).fill(0), d: new Array(8).fill(0), poss: 0 }, av: { n: 0, o: [0, 0, 0], d: [0, 0, 0] } }));
   const meta = new Map();
   for (const g of sorted) {
     const h = idx.get(g.home.id), a = idx.get(g.away.id);
@@ -409,6 +475,7 @@ export function buildLeague(games, P0, now = new Date()) {
       t.oppR.push(r[oi]);
       if (g.line?.spread != null) { const c = m + (isHome ? g.line.spread : -g.line.spread); c > 0 ? t.ats.w++ : c < 0 ? t.ats.l++ : t.ats.p++; }
       if (g.line?.total != null) { const d = me + op - g.line.total; d > 0 ? t.ou.o++ : d < 0 ? t.ou.u++ : t.ou.p++; }
+      if (g.adv) { t.av.n++; g.adv[s].forEach((v, k) => (t.av.o[k] += v)); g.adv[os].forEach((v, k) => (t.av.d[k] += v)); }
       if (g.box) {
         t.bx.n++; g.box[s].forEach((v, k) => (t.bx.o[k] += v)); g.box[os].forEach((v, k) => (t.bx.d[k] += v));
         t.bx.pf = (t.bx.pf || 0) + me; t.bx.pa = (t.bx.pa || 0) + op;
@@ -428,10 +495,12 @@ export function buildLeague(games, P0, now = new Date()) {
   // efficiency stats (season, raw)
   const effStat = T2.map((t) => {
     const b = t.bx;
-    if (!b.n) return null;
+    if (!b.n && !t.av.n) return null;
     if (P.box === 'football') {
-      return { ypp: +(b.o[1] / b.o[0]).toFixed(2), yppAllowed: +(b.d[1] / b.d[0]).toFixed(2), toMargin: +((b.d[2] - b.o[2]) / b.n).toFixed(2),
-        third: b.o[4] ? +(b.o[3] / b.o[4]).toFixed(3) : null, plays: +(b.o[0] / b.n).toFixed(1), n: b.n };
+      const av = t.av;
+      return { ...(av.n ? { epa: +(av.o[1] / av.o[0]).toFixed(3), epaAllowed: +(av.d[1] / av.d[0]).toFixed(3), sr: +(av.o[2] / av.o[0]).toFixed(3), srAllowed: +(av.d[2] / av.d[0]).toFixed(3) } : {}),
+        ...(b.n ? { ypp: +(b.o[1] / b.o[0]).toFixed(2), yppAllowed: +(b.d[1] / b.d[0]).toFixed(2), toMargin: +((b.d[2] - b.o[2]) / b.n).toFixed(2),
+          third: b.o[4] ? +(b.o[3] / b.o[4]).toFixed(3) : null, plays: +(b.o[0] / b.n).toFixed(1) } : {}), n: b.n || av.n };
     }
     const poss = b.poss;
     return { ortg: +(100 * b.pf / poss).toFixed(1), drtg: +(100 * b.pa / poss).toFixed(1), pace: +(poss / b.n).toFixed(1),
@@ -441,7 +510,7 @@ export function buildLeague(games, P0, now = new Date()) {
   });
   const get = (k) => effStat.map((e) => (e ? e[k] : null));
   const ranks = P.box === 'football'
-    ? { ypp: rk(get('ypp')), yppAllowed: rk(get('yppAllowed'), true), toMargin: rk(get('toMargin')) }
+    ? { ypp: rk(get('ypp')), yppAllowed: rk(get('yppAllowed'), true), toMargin: rk(get('toMargin')), epa: rk(get('epa')), epaAllowed: rk(get('epaAllowed'), true) }
     : P.box === 'basketball' ? { ortg: rk(get('ortg')), drtg: rk(get('drtg'), true), pace: rk(get('pace')), net: rk(effStat.map((e) => (e ? e.ortg - e.drtg : null))) } : {};
   const rR = rk(Array.from(r)), rO = rk(Array.from(pts.off)), rD = rk(Array.from(pts.def));
 
@@ -471,7 +540,8 @@ export function buildLeague(games, P0, now = new Date()) {
       team.players = R.regs.sort((x, y) => y.value - x.value).slice(0, 9).map((p) => ({ id: p.id, n: p.name, pos: p.pos, min: +p.min.toFixed(1),
         gs: +p.gs.toFixed(1), pts: +(absence.beta * p.value).toFixed(2), recent: p.recent }));
     } else if (R && P.box === 'football') {
-      team.qb = R.qb ? { id: R.qb.id, n: R.qb.name, pts: absence.beta } : null;
+      team.qb = R.qb ? { id: R.qb.id, n: R.qb.name, pts: +Math.min(7, absence.beta * (R.epaMode ? R.qb.value : 1)).toFixed(2),
+        ...(R.epaMode ? { epa: R.qb.epa != null ? +R.qb.epa.toFixed(3) : null, db: R.qb.db } : {}) } : null;
       team.skill = R.skill.map((s) => ({ id: s.id, n: s.name, role: s.role }));
     }
     teams[t.id] = team;
