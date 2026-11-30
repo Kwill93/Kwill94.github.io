@@ -94,7 +94,11 @@ export async function loadNflverse(season, { gamesText, pbpBuf } = {}) {
 const STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
 
 const throttle = (() => { let next = 0; return async (ms = 150) => { const now = Date.now(), wait = Math.max(0, next - now); next = Math.max(now, next) + ms; if (wait) await new Promise((r) => setTimeout(r, wait)); }; })();
+// Commercial use requires Open-Meteo's paid API: same syntax, customer-* hosts, plus &apikey=.
+const OM_KEY = (process.env.OPEN_METEO_API_KEY || '').trim();
+const om = (url) => (OM_KEY ? url.replace('://api.', '://customer-api.').replace('://archive-api.', '://customer-archive-api.').replace('://geocoding-api.', '://customer-geocoding-api.') + `&apikey=${encodeURIComponent(OM_KEY)}` : url);
 async function getJ(url) {
+  url = /open-meteo\.com/.test(url) ? om(url) : url;
   for (let i = 0; i < 3; i++) {
     await throttle();
     try { const r = await fetch(url); if (r.ok) return await r.json(); if (r.status === 400) return null; } catch {}

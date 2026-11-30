@@ -1,0 +1,53 @@
+name: Deploy EdgeBoard to Cloudflare Pages
+
+# Publishes the edge/ site to Cloudflare Pages (commercial use allowed), once these exist:
+#   secrets: CLOUDFLARE_API_TOKEN (Pages: Edit permission), CLOUDFLARE_ACCOUNT_ID
+#   variable (optional): CF_PAGES_PROJECT (default "edgeboard")
+# Until then every run skips cleanly. Deploys are throttled to stay under the free plan's
+# 500-per-month limit: code changes, after each Daily Brief, and hourly during game hours.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["edge/**", "!edge/data/**", "!edge/brief/**"]
+  workflow_run:
+    workflows: ["EdgeBoard Daily Brief"]
+    types: [completed]
+  schedule:
+    - cron: "11 15-23,0-4 * * *"   # hourly, 10 AM - midnight Eastern (picks up refreshed data + injuries)
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check Cloudflare setup
+        id: cf
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "Cloudflare secrets not set yet; nothing to deploy."; fi
+      - uses: actions/checkout@v5
+        if: steps.cf.outputs.ready == 'true'
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        if: steps.cf.outputs.ready == 'true'
+        with:
+          node-version: "22"
+      - name: Deploy
+        if: steps.cf.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CF_PAGES_PROJECT || 'edgeboard' }}
+        run: |
+          mkdir -p dist && rsync -a --exclude scripts --exclude '*.md' edge/ dist/
+          npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main 2>/dev/null || true
+          npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch=main --commit-dirty=true

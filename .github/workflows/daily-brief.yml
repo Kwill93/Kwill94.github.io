@@ -37,7 +37,7 @@ jobs:
       - name: Build the brief, log picks, email subscribers
         env:
           BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
-          SITE_URL: https://kwill93.github.io/Kwill94.github.io/edge/
+          SITE_URL: ${{ vars.SITE_URL || 'https://kwill93.github.io/Kwill94.github.io/edge/' }}
         # only main sends email and keeps the pick log; test runs on other branches just build
         run: node edge/scripts/newsletter.mjs ${{ (github.ref != 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && !inputs.send_email)) && '--no-send' || '' }}
 
