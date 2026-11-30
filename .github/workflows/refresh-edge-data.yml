@@ -42,6 +42,7 @@ jobs:
         run: node edge/scripts/update-data.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.force_odds) && '--force-odds' || '' }}
 
       - name: Commit updated data
+        if: ${{ !cancelled() }}   # save ratings even if the odds step errored
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
