@@ -1,0 +1,9 @@
+{
+  "name": "edgeboard-data",
+  "private": true,
+  "type": "module",
+  "description": "Data refresh scripts for EdgeBoard (run by GitHub Actions)",
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  }
+}

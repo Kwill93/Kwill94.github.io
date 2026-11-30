@@ -40,6 +40,14 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Install script dependencies
+        run: npm ci --prefix edge/scripts --no-audit --no-fund
+
+      - name: Probe formats (temporary)
+        if: ${{ github.ref != 'refs/heads/main' }}
+        continue-on-error: true
+        run: node edge/scripts/probe.mjs
+
       - name: Build ratings and fetch odds
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
