@@ -25,11 +25,17 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.ref }}   # latest tip, not the commit that queued this run
+      - name: Restore box-score cache
+        uses: actions/cache/restore@v4
+        with:
+          path: edge/.cache
+          key: edge-cache-${{ github.run_id }}
+          restore-keys: edge-cache-
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
@@ -40,6 +46,13 @@ jobs:
           RUNS_PER_DAY: "12"
           ODDS_CREDIT_RESERVE: "25"
         run: node edge/scripts/update-data.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.force_odds) && '--force-odds' || '' }}
+
+      - name: Save box-score cache   # saved even when the odds step fails
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: edge/.cache
+          key: edge-cache-${{ github.run_id }}
 
       - name: Commit updated data
         if: ${{ !cancelled() }}   # save ratings even if the odds step errored

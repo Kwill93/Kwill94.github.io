@@ -36,6 +36,14 @@
     } else {
       out.push(I('⏳', 'No betting line posted yet. The projection is the model alone.'));
     }
+    // 2b. model math: what moves the number
+    if (a.parts) {
+      const P = a.parts, bits = [`ratings ${sgn(P.ratings)}`, `home ${sgn(P.home)}`];
+      if (Math.abs(P.rest) >= 0.05) bits.push(`rest ${sgn(P.rest)}`);
+      if (Math.abs(P.injuries) >= 0.05) bits.push(`injuries ${sgn(P.injuries)}`);
+      if (Math.abs(P.bias) >= 0.05) bits.push(`home-field adj. this season ${sgn(P.bias)}`);
+      out.push(I('🧮', `Model math (${H.abbr} view): ${bits.join(', ')} = ${sgn(a.modelMargin)}${a.pace ? `, at ${f1(a.pace.poss)} projected possessions` : ''}.`));
+    }
     // 3. fair price
     const fairFav = M.probToAm(Math.min(0.99, pFav));
     const mktFavML = a.books.length ? bestMl(a.books, fav === H ? 1 : 0) : fav === H ? g.odds?.homeML : g.odds?.awayML;
@@ -50,6 +58,23 @@
         const n = rh.of || 30, strong = Math.abs(big.gap) >= n / 3;
         out.push(I('⚔️', `${big.o.abbr} offense (${ord(big.or)} of ${n}) vs ${big.d.abbr} defense (${ord(big.dr)})` +
           (strong ? `: a clear mismatch favoring ${(big.gap > 0 ? big.o : big.d).abbr}.` : '. No major mismatch on either side of the ball.'), strong ? 'up' : ''));
+      }
+      // 4b. efficiency (the stats the ratings are built from)
+      const eh = rh.eff, ea = ra.eff, kh = rh.effRank || {}, ka = ra.effRank || {}, n = rh.of || 30;
+      if (eh && ea && eh.ypp != null) {
+        const pair = [[H, eh, kh, A, ea, ka], [A, ea, ka, H, eh, kh]].map(([o, oe, ok, d, de, dk]) => ({ o, d, txt: `${o.abbr} gains ${oe.ypp} yds/play (${ord(ok.ypp)}) vs ${d.abbr} allowing ${de.yppAllowed} (${ord(dk.yppAllowed)})`, gap: (dk.yppAllowed || 0) - (ok.ypp || 0) }));
+        const best = pair.sort((x, y) => Math.abs(y.gap) - Math.abs(x.gap))[0];
+        out.push(I('📏', `Efficiency: ${best.txt}.`, Math.abs(best.gap) >= n / 3 ? 'up' : ''));
+        const to = [[H, eh], [A, ea]].sort((x, y) => Math.abs(y[1].toMargin) - Math.abs(x[1].toMargin))[0];
+        if (Math.abs(to[1].toMargin) >= 0.7) out.push(I('🎲', `${to[0].abbr} is ${sgn(to[1].toMargin)} in turnovers per game. Turnover luck tends to even out, so the model counts turnovers at half weight${to[1].toMargin > 0 ? ' and rates them a bit below their record' : ' and rates them a bit above their record'}.`, 'gold'));
+      } else if (eh && ea && eh.ortg != null) {
+        const net = (e) => e.ortg - e.drtg;
+        out.push(I('📏', `Per 100 possessions: ${H.abbr} ${sgn(net(eh))} net (off ${eh.ortg}, ${ord(kh.ortg)}; def ${eh.drtg}, ${ord(kh.drtg)}). ${A.abbr} ${sgn(net(ea))} net (off ${ea.ortg}, ${ord(ka.ortg)}; def ${ea.drtg}, ${ord(ka.drtg)}).`));
+        if (a.pace) out.push(I('⏩', `Pace: ${f1(a.pace.poss)} possessions projected vs ${f1(a.pace.avg)} average (${H.abbr} ${eh.pace}, ${ord(kh.pace)} fastest; ${A.abbr} ${ea.pace}, ${ord(ka.pace)}).` +
+          (a.pace.poss - a.pace.avg >= 2 ? ' A fast game means more points.' : a.pace.avg - a.pace.poss >= 2 ? ' A slow game means fewer points.' : '')));
+        const lg3 = a.league3 || 0.355;
+        const luck = [[H, eh], [A, ea]].map(([t, e]) => ({ t, d: e.opp3 - lg3, o: e.threePct - lg3, e })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0];
+        if (luck && Math.abs(luck.d) >= 0.025) out.push(I('🎲', `${luck.t.abbr}'s opponents are shooting ${(luck.e.opp3 * 100).toFixed(1)}% from three (league ${(lg3 * 100).toFixed(1)}%), mostly ${luck.d > 0 ? 'bad' : 'good'} luck that tends to even out, so ${luck.t.abbr} is ${luck.d > 0 ? 'better' : 'worse'} than its scoring margin suggests.`, 'gold'));
       }
       // 5. form
       const forms = [[H, rh], [A, ra]].filter(([, t]) => t.form3 != null).sort((x, y) => Math.abs(y[1].form3) - Math.abs(x[1].form3));
@@ -94,6 +119,18 @@
       const r = (t) => t.recordText || '—';
       out.push(I('📋', `Records: ${A.abbr} ${r(A)}${A.awayRec ? ` (${A.awayRec} away)` : ''} · ${H.abbr} ${r(H)}${H.homeRec ? ` (${H.homeRec} home)` : ''}`));
       if (a.mktTotal != null) out.push(I('↕️', `Total set at ${half(a.mktTotal)}.`));
+    }
+    // 9b. injuries
+    if (a.injuries) {
+      for (const [t, side] of [[H, a.injuries.home], [A, a.injuries.away]]) {
+        if (!side.feed) continue;
+        const key = side.list.filter((x) => x.pts > 0 || x.note);
+        if (!side.list.length) { out.push(I('🩺', `${t.abbr}: no injuries reported.`)); continue; }
+        const shown = (key.length ? key : side.list).slice(0, 3).map((x) => `${x.n}${x.pos ? ` (${x.pos})` : ''} ${x.st}${x.pts > 0 ? `: ${sgn(-x.pts)} pts` : x.note ? `, ${x.note}` : ''}`);
+        const more = side.list.length - shown.length;
+        out.push(I('🚑', `${t.abbr} injuries: ${shown.join('; ')}${more > 0 ? `; +${more} more ${g.league === 'nfl' || g.league === 'ncaaf' ? 'depth/IR players' : 'outside the rotation'}` : ''}.` + (side.lost >= 0.5 ? ` Model docks ${t.abbr} ${f1(side.lost)} pts.` : ''), side.lost >= 1 ? 'down' : ''));
+      }
+      if (!a.injuries.home.feed && (g.league === 'ncaaf' || g.league === 'ncaab')) out.push(I('🩺', 'No college injury feed is available. Check team news before betting.'));
     }
     // 10. rest
     (a.rest?.notes || []).forEach((n) => out.push(I('🛌', `${n.team} ${n.note}: ${n.pts > 0 ? '+' : ''}${n.pts} ${u} in the model.`, n.pts < 0 ? 'down' : 'up')));
@@ -160,7 +197,8 @@
     } else {
       bits.push(`${(a.pHome >= 0.5 ? g.home : g.away).abbr} to win (${M.pct(Math.max(a.pHome, 1 - a.pHome))})`);
     }
-    if (a.modelTotal != null && a.mktTotal != null) {
+    if (a.modelTotal != null && a.mktTotal != null && a.weightT < 0.05) bits.push('Total: no model edge in this league');
+    else if (a.modelTotal != null && a.mktTotal != null) {
       const d = a.projTotal - a.mktTotal;
       bits.push(Math.abs(d) < 1 ? 'Total: coin flip' : `${d > 0 ? 'Over' : 'Under'} ${half(a.mktTotal)} (${sgn(Math.abs(d))})`);
     }

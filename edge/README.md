@@ -5,7 +5,7 @@ Sports betting research site: live scores and line tickers, model-based picks, l
 Live at `https://kwill93.github.io/Kwill94.github.io/edge/` once merged to the Pages branch.
 
 - **Data:** ESPN's public site API (`site.api.espn.com`), fetched in the browser every 60s. If it can't be reached, the page shows clearly labeled sample data.
-- **Model (`model.js`):** market consensus (no-vig, averaged across books) blended with power ratings for NFL, NBA and college football (40% weight), or win-loss records for other leagues (35%). Rest adjustments for NBA back-to-backs and football byes. Every price at every book is checked, and picks show only at +2% EV or better. A sanity guard hides picks when the model and market are implausibly far apart.
+- **Model:** power ratings fit to final scores or to efficiency stats (football: yards per play + turnovers; basketball: points per possession, pace, 3-point luck), whichever predicts better in a blind weekly backtest. Player absences (basketball player value from box scores; football starting QB) are learned from the season and applied to ESPN's live NFL/NBA injury reports. The result is blended with the market consensus using a weight learned from the backtest. See the Model Record tab.
 - **Line movement:** the first line each browser sees is stored in localStorage. Moves of 1+ point or 4%+ in win probability get a "Steam" tag.
 - **Tracker:** picks are saved in localStorage and graded automatically from final scores.
 
