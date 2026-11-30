@@ -27,10 +27,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
         with:
-          node-version: "20"
+          ref: ${{ github.ref }}   # latest tip, not the commit that queued this run
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
 
       - name: Build ratings and fetch odds
         env:
@@ -43,8 +45,17 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add edge/data
-          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Refresh EdgeBoard data"
-          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          # Keep the fresh files aside, then lay them on the newest branch tip so a
+          # concurrent run's commit can never cause a merge conflict.
+          tmp=$(mktemp -d); cp -r edge/data "$tmp/"
+          for i in 1 2 3 4; do
+            git fetch -q origin "$GITHUB_REF_NAME"
+            git reset -q --hard "origin/$GITHUB_REF_NAME"
+            cp -r "$tmp/data/." edge/data/
+            git add edge/data
+            if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+            git commit -q -m "Refresh EdgeBoard data"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep $((i * 5))
+          done
           exit 1
