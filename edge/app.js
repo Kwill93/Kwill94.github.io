@@ -107,8 +107,8 @@
   // ---------- site data files (written by the GitHub Action) ----------
   async function loadSiteData() {
     const get = (f) => fetch(`data/${f}?t=${Math.floor(Date.now() / 60000)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [ratings, odds, injuries, gameday] = await Promise.all([get('ratings.json'), get('odds.json'), get('injuries.json'), get('gameday.json')]);
-    state.ratings = ratings; state.odds = odds; state.injuries = injuries; state.gameday = gameday;
+    const [ratings, odds, injuries, gameday, h2h] = await Promise.all([get('ratings.json'), get('odds.json'), get('injuries.json'), get('gameday.json'), get('h2h.json')]);
+    state.ratings = ratings; state.odds = odds; state.injuries = injuries; state.gameday = gameday; state.h2h = h2h;
   }
 
   const normName = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -162,6 +162,12 @@
         injuries: state.injuries && state.injuries.leagues && state.injuries.leagues[g.league], gameday: state.gameday };
       g.postRatings = !!(state.ratings && g.state === 'post' && new Date(state.ratings.updated) > new Date(g.date));
       g.a = M.analyze(g, ext); trackOpeningLine(g);
+      g.a.h2h = state.h2h && state.h2h.games && state.h2h.games[g.id];
+      if (g.league === 'nba' && state.injuries && state.injuries.official) {
+        const o = state.injuries.official;
+        g.a.officialReport = `published ${o.published.replace(/^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2}) ET$/, (m, mo, d, hh, mm) => `${+mo}/${+d} ${((+hh + 11) % 12) + 1}:${mm} ${+hh >= 12 ? 'PM' : 'AM'} ET`)}`;
+        g.a.notSubmitted = o.notSubmitted || [];
+      }
     });
     await gradeTracker();
     renderAll();
@@ -301,7 +307,21 @@
     const bar = `<div class="prob-bar" title="Blended win probability"><div class="a" style="width:${(1 - pH) * 100}%"></div><div class="h" style="width:${pH * 100}%"></div></div>`;
     return `<div class="card game-card ${a.best && g.state === 'pre' ? 'has-pick' : ''}">${top}
       ${teamRow(g.away, 1 - pH, g)}${teamRow(g.home, pH, g)}${bar}${lines}${verdict}${insights}
-      ${tags ? `<div class="tags">${tags}</div>` : ''}${nb ? compareTable(g) : ''}</div>`;
+      ${tags ? `<div class="tags">${tags}</div>` : ''}${nb ? compareTable(g) : ''}${h2hTable(g)}</div>`;
+  }
+
+  // Past meetings between these two teams (most recent first).
+  function h2hTable(g) {
+    const h = g.a.h2h;
+    if (!h || !h.m || !h.m.length || g.state === 'post') return '';
+    const rows = h.m.map((m) => {
+      const ats = m.sp != null ? (() => { const c = m.hs - m.as + m.sp; return c === 0 ? 'push' : `${c > 0 ? m.h : m.a} covered`; })() : '';
+      const ou = m.tot != null ? (m.hs + m.as > m.tot ? `O ${m.tot}` : m.hs + m.as < m.tot ? `U ${m.tot}` : `P ${m.tot}`) : '';
+      const win = m.hs > m.as ? m.h : m.a;
+      return `<tr><td>${esc(new Date(m.d).toLocaleDateString([], { month: 'short', day: 'numeric', year: '2-digit' }))}${m.po ? ' <span class="tag">PO</span>' : ''}</td>
+        <td>${esc(m.a)} ${m.as} @ ${esc(m.h)} ${m.hs}</td><td><b>${esc(win)}</b></td><td class="muted">${esc([ats, ou].filter(Boolean).join(' · '))}</td></tr>`;
+    }).join('');
+    return `<details class="compare"><summary>Past meetings (${h.m.length})</summary><div class="cmp-wrap"><table class="cmp"><thead><tr><th>Date</th><th>Score</th><th>Winner</th><th>Spread / total</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
   }
 
   function bestOf(books, f) {

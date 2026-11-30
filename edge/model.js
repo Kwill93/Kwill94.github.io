@@ -111,7 +111,8 @@
     if (/out|injured reserve|suspen|ir\b|pup/.test(st)) return 1;
     if (st.includes('doubtful')) return 0.8;
     if (st.includes('questionable')) return league === 'nfl' ? 0.3 : 0.5;
-    if (st.includes('day-to-day') || st.includes('probable')) return 0.25;
+    if (st.includes('probable')) return 0.05;   // NBA official 'Probable' players almost always play
+    if (st.includes('day-to-day')) return 0.25;
     return 0.5;
   }
   /**
@@ -136,7 +137,7 @@
           pts = rt.qb.pts * p; note = 'starting QB';
         } else if (rt.skill && rt.skill.some((x) => x.id === i.id || x.n === i.n)) note = 'key skill player (not modeled)';
         res.lost += pts;
-        res.list.push({ n: i.n, pos: i.pos, st: i.st, c: i.c, p, pts: +pts.toFixed(2), note });
+        res.list.push({ n: i.n, pos: i.pos, st: i.st, c: i.c, p, pts: +pts.toFixed(2), note, src: i.src, reason: i.reason });
       }
       if (res.qbChange) {   // the starter change replaces (not adds to) any injury-report discount for the same QB
         const qbInj = res.list.find((x) => x.note === 'starting QB');
