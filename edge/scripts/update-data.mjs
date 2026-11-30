@@ -109,7 +109,34 @@ async function fetchResults(key) {
   return [...seen.values()];
 }
 
+// Finished games on the scoreboard usually have no line, so pull the closing line from
+// each game's summary ("pickcenter") once and cache it. Capped per run; the backlog
+// fills over a few runs.
+const LINES_PER_RUN = Number(process.env.LINES_PER_RUN || 700);
+async function attachLines(key, games, cache) {
+  const L = LEAGUES[key];
+  const ck = (g) => `${key}:${g.id}`;
+  const todo = games.filter((g) => !g.line && !(ck(g) in cache)).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, LINES_PER_RUN);
+  let found = 0;
+  await pool(todo, 8, async (g) => {
+    try {
+      const { json } = await getJSON(`${ESPN}${L.path}/summary?event=${g.id}`);
+      const pcs = json.pickcenter || [];
+      const line = pcs.map((pc) => parseLine(pc, g.home, g.away)).find(Boolean) || null;
+      cache[ck(g)] = line ? [line.spread ?? null, line.total ?? null] : 0;
+      if (line) found++;
+    } catch { /* try again next run */ }
+  });
+  for (const g of games) {
+    const c = cache[ck(g)];
+    if (!g.line && Array.isArray(c)) g.line = { spread: c[0], total: c[1] };
+  }
+  return { fetched: todo.length, found, remaining: games.filter((g) => !g.line && !(ck(g) in cache)).length };
+}
+
 async function updateRatings() {
+  const cachePath = join(DATA_DIR, 'lines-cache.json');
+  const cache = await readJSON(cachePath, {});
   const out = { updated: new Date().toISOString(), season: seasonYear(), leagues: {} };
   const prev = await readJSON(join(DATA_DIR, 'ratings.json'), { leagues: {} });
   for (const key of Object.keys(LEAGUES)) {
@@ -117,6 +144,8 @@ async function updateRatings() {
       const t0 = Date.now();
       const games = await fetchResults(key);
       if (!games.length) { console.log(`ratings ${key}: no games this season yet`); continue; }
+      const lr = await attachLines(key, games, cache);
+      console.log(`lines ${key}: looked up ${lr.fetched}, found ${lr.found}, ${lr.remaining} still to fetch`);
       const L = buildLeague(games, LEAGUES[key]);
       out.leagues[key] = L;
       const m = L.model;
@@ -128,6 +157,7 @@ async function updateRatings() {
       if (prev.leagues[key]) out.leagues[key] = prev.leagues[key]; // keep last good
     }
   }
+  await writeFile(cachePath, JSON.stringify(cache));
   if (!Object.values(out.leagues).some((l) => l.games)) { console.warn('No results fetched; keeping existing ratings.json'); return; }
   await writeFile(join(DATA_DIR, 'ratings.json'), JSON.stringify(out));
 }
