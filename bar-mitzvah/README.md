@@ -14,7 +14,6 @@ allergies for each guest**.
 | `index.html`, `styles.css`, `app.js` | The site itself. |
 | `backend/rsvp-google-apps-script.js` | Saves RSVPs to a Google Sheet (free, no server needed). |
 | `tools/make_qr.py` | Makes the invitation QR code. |
-| `qr-rsvp.png` / `qr-rsvp.svg` / `qr-rsvp-cyan.png` | QR for the default passcode `MAZELTOV`: black on white, and cyan on black to match the invitation. Make a new one once the URL or passcode is final. |
 | `assets/` | The BEN logo and the galaxy artwork, cropped from the invitation suite. |
 
 ## Setup checklist
@@ -46,26 +45,29 @@ What you get:
 > If you change the script later, use **Deploy → Manage deployments → Edit → New version**. This keeps the same URL.
 
 ### 4. Set the passcode
-The default passcode is `MAZELTOV`. Passcodes aren't case-sensitive. To change it, open your browser's developer
+**This repo is public, so never write the passcode in any file here.** Only its hash goes in `config.js`. Passcodes aren't case-sensitive. To change it, open your browser's developer
 console on any page and run:
 ```js
 crypto.subtle.digest("SHA-256", new TextEncoder().encode("YOURCODE".toUpperCase()))
   .then(b => console.log([...new Uint8Array(b)].map(x => x.toString(16).padStart(2,"0")).join("")))
 ```
-Paste the result into `passcodeHash`. You can also print the passcode on the invitation, for guests who type the URL
-by hand.
+Paste the result into `passcodeHash`. After changing it, make new links and QR codes (step 6): links sent with the
+old passcode stop working for anyone who hasn't opened the site yet.
 
 ### 5. Turn on GitHub Pages
 Repo **Settings → Pages → Deploy from branch → `main` / root**. Your other pages, such as the services dashboard,
 aren't affected.
 
-### 6. Make the invitation QR code
+### 6. Make the RSVP link and QR code
 ```bash
 pip install "qrcode[pil]"
 python3 tools/make_qr.py https://kwill93.github.io/Kwill94.github.io/bar-mitzvah/ YOURCODE
 ```
-The QR opens the site, signs the guest in automatically, and jumps straight to the RSVP form. Send `qr-rsvp.svg` to
-the printer: it stays sharp at any size. **Scan a printed proof before you print the full run.**
+The link and QR open the site, sign the guest in automatically, and jump straight to the RSVP form. They're sent by
+text or email. **Lead with the tappable link**, because most guests read on the phone they'd need for scanning; the QR
+is a backup for people reading on a computer.
+
+The output contains the passcode. `.gitignore` keeps it out of this public repo; don't commit it.
 
 ## About privacy
 - Only people with the passcode or the QR code can see the content. The page is also marked `noindex`, so search

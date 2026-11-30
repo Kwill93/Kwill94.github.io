@@ -5,7 +5,7 @@ The QR opens the site, signs the guest in with the passcode, and jumps
 straight to the RSVP form.
 
     pip install "qrcode[pil]"
-    python3 tools/make_qr.py https://kwill93.github.io/Kwill94.github.io/bar-mitzvah/ MAZELTOV
+    python3 tools/make_qr.py https://kwill93.github.io/Kwill94.github.io/bar-mitzvah/ YOURCODE
 
 Writes qr-rsvp.png / qr-rsvp.svg (dark on white) and qr-rsvp-cyan.png
 (cyan on black, to match the invitation) next to index.html.

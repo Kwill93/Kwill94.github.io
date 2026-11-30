@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+# Contain the passcode — share with guests, never commit (repo is public)
+bar-mitzvah/qr-rsvp*
+bar-mitzvah/share/
