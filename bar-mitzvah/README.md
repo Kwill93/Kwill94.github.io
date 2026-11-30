@@ -63,9 +63,15 @@ aren't affected.
 pip install "qrcode[pil]"
 python3 tools/make_qr.py https://kwill93.github.io/Kwill94.github.io/bar-mitzvah/ YOURCODE
 ```
-The link and QR open the site, sign the guest in automatically, and jump straight to the RSVP form. They're sent by
-text or email. **Lead with the tappable link**, because most guests read on the phone they'd need for scanning; the QR
-is a backup for people reading on a computer.
+The QR opens the site, signs the guest in automatically, and jumps straight to the RSVP form. The script writes
+print-ready files to `print/`: vector SVG and PDF, plus 1200-dpi PNG, in cyan on black (matching the invitation) and
+black on white.
+
+For the printer: print it at least 0.9 in (23 mm) wide and keep the black margin around the code. **Before the full
+run, scan a printed proof with an iPhone and an Android phone.** Once invitations are printed, the site address and
+passcode can't change, or every printed code stops working.
+
+When you send the link by text or email, put the tappable link first: guests can't scan a code on their own screen.
 
 The output contains the passcode. `.gitignore` keeps it out of this public repo; don't commit it.
 
