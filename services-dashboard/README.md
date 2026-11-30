@@ -11,7 +11,7 @@ Indianapolis.
   State business search.
 - **Export CSV** of whatever is currently filtered.
 
-Live at `https://kwill94.github.io/services-dashboard/` once merged to the Pages branch.
+Live at `https://kwill93.github.io/Kwill94.github.io/services-dashboard/` once merged to the Pages branch.
 
 ## Data
 
