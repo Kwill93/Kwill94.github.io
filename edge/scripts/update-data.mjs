@@ -26,13 +26,13 @@ const args = new Set(process.argv.slice(2));
 // halfLife (days) and lambda (shrinkage, in games) are starting points; the
 // backtest tunes them each run. strongEdge = model-vs-line gap (pts) that counts as "strong".
 const LEAGUES = {
-  nfl:   { path: 'football/nfl', oddsKey: 'americanfootball_nfl', hfa: 1.5, cap: 21, halfLife: 70, lambda: 2, strongEdge: 3, totals: true, warmupDays: 21,
+  nfl:   { box: 'football', injuries: true, path: 'football/nfl', oddsKey: 'americanfootball_nfl', hfa: 1.5, cap: 21, halfLife: 70, lambda: 2, strongEdge: 3, totals: true, warmupDays: 21,
            scoring: 'weeks', weeks: [[2, 18], [3, 5]] },
-  nba:   { path: 'basketball/nba', oddsKey: 'basketball_nba', hfa: 2.5, cap: 25, halfLife: 45, lambda: 5, strongEdge: 3, totals: true, warmupDays: 14,
+  nba:   { box: 'basketball', injuries: true, path: 'basketball/nba', oddsKey: 'basketball_nba', hfa: 2.5, cap: 25, halfLife: 45, lambda: 5, strongEdge: 3, totals: true, warmupDays: 14,
            scoring: 'days', start: [9, 1] },
-  ncaaf: { path: 'football/college-football', oddsKey: 'americanfootball_ncaaf', hfa: 3.0, cap: 28, halfLife: 70, lambda: 2, strongEdge: 4, totals: true, warmupDays: 21,
+  ncaaf: { box: 'football', path: 'football/college-football', oddsKey: 'americanfootball_ncaaf', hfa: 3.0, cap: 28, halfLife: 70, lambda: 2, strongEdge: 4, totals: true, warmupDays: 21,
            scoring: 'weeks', weeks: [[2, 16], [3, 1]], groups: 80, lowTierPrior: -14 },
-  ncaab: { path: 'basketball/mens-college-basketball', hfa: 3.5, cap: 25, halfLife: 40, lambda: 3, strongEdge: 3, totals: true, warmupDays: 14,
+  ncaab: { box: 'basketball', path: 'basketball/mens-college-basketball', hfa: 3.5, cap: 25, halfLife: 40, lambda: 3, strongEdge: 3, totals: true, warmupDays: 14,
            scoring: 'days', start: [10, 1], groups: 50, lowTierPrior: -12 },
   nhl:   { noSpread: true, path: 'hockey/nhl', hfa: 0.15, cap: 4, halfLife: 60, lambda: 8, strongEdge: 0.5, totals: true, warmupDays: 14,
            scoring: 'days', start: [9, 1] },
@@ -137,9 +137,118 @@ async function attachLines(key, games, cache) {
   return { fetched: todo.length, found, remaining: games.filter((g) => !g.line && !(ck(g) in cache)).length };
 }
 
+// ---------- box scores (efficiency stats + who played) ----------
+const CACHE_DIR = join(DATA_DIR, '..', '.cache');   // persisted between runs by actions/cache, not committed
+const BOX_PER_RUN = Number(process.env.BOX_PER_RUN || 900);
+const pair = (s, sep) => { const [a, b] = String(s || '').split(sep).map(Number); return [a || 0, b || 0]; };
+
+function teamBox(stats, kind) {
+  const v = Object.fromEntries((stats || []).map((x) => [x.name, x.displayValue]));
+  if (kind === 'football') {
+    const [, passAtt] = pair(v.completionAttempts, '/');
+    const [sacks] = pair(v.sacksYardsLost, '-');
+    const plays = Number(v.totalOffensivePlays) || (Number(v.rushingAttempts) || 0) + passAtt + sacks;
+    const [t3m, t3a] = pair(v.thirdDownEff, '-');
+    if (!plays || v.totalYards == null) return null;
+    return [plays, Number(v.totalYards) || 0, Number(v.turnovers) || 0, t3m, t3a];       // plays, yards, TO, 3rd made, 3rd att
+  }
+  const [fgm, fga] = pair(v['fieldGoalsMade-fieldGoalsAttempted'], '-');
+  const [tpm, tpa] = pair(v['threePointFieldGoalsMade-threePointFieldGoalsAttempted'], '-');
+  const [ftm, fta] = pair(v['freeThrowsMade-freeThrowsAttempted'], '-');
+  if (!fga) return null;
+  const tov = Number(v.totalTurnovers ?? v.turnovers) || 0;
+  return [fgm, fga, tpm, tpa, ftm, fta, Number(v.offensiveRebounds) || 0, tov];          // basketball shooting/possession inputs
+}
+
+function playerBox(group, kind) {
+  const out = [];
+  if (kind === 'basketball') {
+    const st = group.statistics?.[0];
+    if (!st) return out;
+    const k = Object.fromEntries((st.keys || []).map((x, i) => [x, i]));
+    for (const a of st.athletes || []) {
+      if (a.didNotPlay || !a.stats?.length) continue;
+      const g = (key) => a.stats[k[key]];
+      const min = Number(g('minutes')) || 0;
+      if (min < 3) continue;
+      const [fgm, fga] = pair(g('fieldGoalsMade-fieldGoalsAttempted'), '-'), [ftm, fta] = pair(g('freeThrowsMade-freeThrowsAttempted'), '-');
+      const n = (key) => Number(g(key)) || 0;
+      // Hollinger Game Score
+      const gmsc = n('points') + 0.4 * fgm - 0.7 * fga - 0.4 * (fta - ftm) + 0.7 * n('offensiveRebounds') + 0.3 * n('defensiveRebounds') +
+        n('steals') + 0.7 * n('assists') + 0.7 * n('blocks') - 0.4 * n('fouls') - n('turnovers');
+      out.push([a.athlete.id, a.athlete.displayName, a.athlete.position?.abbreviation || '', min, +gmsc.toFixed(1)]);
+    }
+    return out;
+  }
+  // football: passers (att), top rushers (carries), top receivers (yards) — enough to know who started at QB
+  for (const st of group.statistics || []) {
+    const k = Object.fromEntries((st.keys || []).map((x, i) => [x, i]));
+    const rows = (st.athletes || []).map((a) => ({ id: a.athlete.id, n: a.athlete.displayName, s: a.stats || [] }));
+    if (st.name === 'passing') rows.forEach((r) => out.push([r.id, r.n, 'QB', pair(r.s[k['completions/passingAttempts']], '/')[1]]));
+    if (st.name === 'rushing') rows.slice(0, 2).forEach((r) => out.push([r.id, r.n, 'RUSH', Number(r.s[k.rushingAttempts]) || 0]));
+    if (st.name === 'receiving') rows.slice(0, 3).forEach((r) => out.push([r.id, r.n, 'REC', Number(r.s[k.receivingYards]) || 0]));
+  }
+  return out;
+}
+
+async function attachBox(key, games, cache, linesCache) {
+  const L = LEAGUES[key];
+  if (!L.box) return null;
+  const ck = (g) => `${key}:${g.id}`;
+  const todo = games.filter((g) => !(ck(g) in cache)).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, BOX_PER_RUN);
+  await pool(todo, 10, async (g) => {
+    try {
+      const { json } = await getJSON(`${ESPN}${L.path}/summary?event=${g.id}`);
+      const side = (tid) => (tid === g.home.id ? 'h' : tid === g.away.id ? 'a' : null);
+      const rec = { t: {}, p: {} };
+      for (const t of json.boxscore?.teams || []) { const s = side(t.team?.id); if (s) rec.t[s] = teamBox(t.statistics, L.box); }
+      for (const grp of json.boxscore?.players || []) { const s = side(grp.team?.id); if (s) rec.p[s] = playerBox(grp, L.box); }
+      cache[ck(g)] = rec;
+      if (!(ck(g) in linesCache)) {
+        const line = (json.pickcenter || []).map((pc) => parseLine(pc, g.home, g.away, !!L.noSpread)).find(Boolean);
+        linesCache[ck(g)] = line ? [line.spread ?? null, line.total ?? null] : 0;
+      }
+    } catch { /* retry next run */ }
+  });
+  let n = 0;
+  for (const g of games) {
+    const c = cache[ck(g)];
+    if (c && c.t.h && c.t.a) { g.box = c.t; g.players = c.p; n++; }
+  }
+  return { fetched: todo.length, withBox: n, remaining: games.filter((g) => !(ck(g) in cache)).length };
+}
+
+// ---------- injuries (ESPN keeps live reports for NFL and NBA) ----------
+async function updateInjuries() {
+  const out = { updated: new Date().toISOString(), leagues: {} };
+  for (const [key, L] of Object.entries(LEAGUES)) {
+    if (!L.injuries) continue;
+    try {
+      const { json } = await getJSON(`${ESPN}${L.path}/injuries`);
+      const teams = {};
+      let n = 0;
+      for (const t of json.injuries || []) {
+        teams[t.id] = (t.injuries || []).map((i) => {
+          const a = i.athlete || {};
+          const href = (a.links || []).map((l) => l.href).find((h) => /\/id\/\d+/.test(h || '')) || '';
+          n++;
+          return { id: a.id || (href.match(/\/id\/(\d+)/) || [])[1] || null, n: a.displayName, pos: a.position?.abbreviation || '',
+            st: i.status, c: i.shortComment || '', d: i.date };
+        });
+      }
+      out.leagues[key] = teams;
+      console.log(`injuries ${key}: ${n} players on ${Object.keys(teams).length} teams`);
+    } catch (e) { console.warn(`injuries ${key} failed: ${e.message}`); }
+  }
+  await writeFile(join(DATA_DIR, 'injuries.json'), JSON.stringify(out));
+}
+
 async function updateRatings() {
   const cachePath = join(DATA_DIR, 'lines-cache.json');
   const cache = await readJSON(cachePath, {});
+  await mkdir(CACHE_DIR, { recursive: true });
+  const boxPath = join(CACHE_DIR, 'box-cache.json');
+  const boxCache = await readJSON(boxPath, {});
   const out = { updated: new Date().toISOString(), season: seasonYear(), leagues: {} };
   const prev = await readJSON(join(DATA_DIR, 'ratings.json'), { leagues: {} });
   for (const key of Object.keys(LEAGUES)) {
@@ -147,6 +256,8 @@ async function updateRatings() {
       const t0 = Date.now();
       const games = await fetchResults(key);
       if (!games.length) { console.log(`ratings ${key}: no games this season yet`); continue; }
+      const br = await attachBox(key, games, boxCache, cache);
+      if (br) console.log(`box ${key}: fetched ${br.fetched}, ${br.withBox}/${games.length} games have box scores, ${br.remaining} still to fetch`);
       const lr = await attachLines(key, games, cache);
       console.log(`lines ${key}: looked up ${lr.fetched}, found ${lr.found}, ${lr.remaining} still to fetch`);
       const L = buildLeague(games, LEAGUES[key]);
@@ -161,6 +272,7 @@ async function updateRatings() {
     }
   }
   await writeFile(cachePath, JSON.stringify(cache));
+  await writeFile(boxPath, JSON.stringify(boxCache));
   if (!Object.values(out.leagues).some((l) => l.games)) { console.warn('No results fetched; keeping existing ratings.json'); return; }
   await writeFile(join(DATA_DIR, 'ratings.json'), JSON.stringify(out));
 }
@@ -229,37 +341,11 @@ async function updateOdds() {
   await writeFile(outPath, JSON.stringify(out));
 }
 
-// ---------- diagnostics: print ESPN box score + injury shapes (temporary) ----------
-async function probe() {
-  const short = (o, n = 600) => JSON.stringify(o)?.slice(0, n);
-  for (const key of ['nfl', 'nba', 'ncaab', 'ncaaf']) {
-    const L = LEAGUES[key];
-    try {
-      const sb = (await getJSON(`${ESPN}${L.path}/scoreboard?limit=50${L.groups ? `&groups=${L.groups}` : ''}`)).json;
-      let ev = (sb.events || []).find((e) => e.status?.type?.state === 'post');
-      if (!ev) { const games = await fetchResults(key); ev = { id: games.at(-1)?.id }; }
-      const sm = (await getJSON(`${ESPN}${L.path}/summary?event=${ev.id}`)).json;
-      const bt = sm.boxscore?.teams?.[0];
-      console.log(`PROBE ${key} summary keys: ${Object.keys(sm).join(',')}`);
-      console.log(`PROBE ${key} team stats: ${short((bt?.statistics || []).map((x) => [x.name, x.label, x.displayValue]), 2500)}`);
-      const bp = sm.boxscore?.players?.[0];
-      console.log(`PROBE ${key} players[0] keys: ${Object.keys(bp || {}).join(',')} team=${bp?.team?.id}`);
-      (bp?.statistics || []).forEach((st, i) => console.log(`PROBE ${key} players.stat[${i}] name=${st.name} keys=${short(st.keys || st.names || st.labels, 400)} athlete0=${short(st.athletes?.[0], 500)}`));
-      console.log(`PROBE ${key} summary.injuries: ${short(sm.injuries, 800)}`);
-    } catch (e) { console.log(`PROBE ${key} summary failed: ${e.message}`); }
-    try {
-      const inj = (await getJSON(`${ESPN}${L.path}/injuries`)).json;
-      console.log(`PROBE ${key} injuries keys: ${Object.keys(inj).join(',')} count=${inj.injuries?.length}`);
-      console.log(`PROBE ${key} injuries[0]: ${short(inj.injuries?.[0], 1500)}`);
-    } catch (e) { console.log(`PROBE ${key} injuries failed: ${e.message}`); }
-  }
-}
-
 // ---------- main ----------
 if (import.meta.url === `file://${process.argv[1]}`) {
   await mkdir(DATA_DIR, { recursive: true });
   let failed = false;
-  await probe().catch((e) => console.log('probe error', e.message));
+  if (!args.has('--odds-only')) await updateInjuries().catch((e) => console.error('injuries:', e.message));
   if (!args.has('--odds-only')) await updateRatings().catch((e) => { failed = true; console.error('ratings:', e.message); });
   if (!args.has('--ratings-only')) await updateOdds().catch((e) => { failed = true; console.error('odds:', e.message); });
   process.exit(failed ? 1 : 0);

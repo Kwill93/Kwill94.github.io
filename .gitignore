@@ -4,3 +4,4 @@ __pycache__/
 bar-mitzvah/qr-rsvp*
 bar-mitzvah/share/
 bar-mitzvah/print/
+edge/.cache/

@@ -25,11 +25,17 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.ref }}   # latest tip, not the commit that queued this run
+      - name: Restore box-score cache
+        uses: actions/cache@v4
+        with:
+          path: edge/.cache
+          key: edge-cache-${{ github.run_id }}
+          restore-keys: edge-cache-
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
