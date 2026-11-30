@@ -54,6 +54,7 @@ function seasonYear(now = new Date()) { return now.getUTCMonth() >= 6 ? now.getU
 function normEvent(ev) {
   const c = ev.competitions?.[0];
   if (!c || c.status?.type?.state !== 'post') return null;
+  if (ev.season && ev.season.type === 1) return null; // skip preseason / exhibitions
   const H = c.competitors.find((x) => x.homeAway === 'home'), A = c.competitors.find((x) => x.homeAway === 'away');
   if (!H || !A) return null;
   const t = (x) => ({ id: x.team.id, abbr: x.team.abbreviation, name: x.team.displayName, logo: x.team.logo, score: Number(x.score) });
