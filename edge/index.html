@@ -51,6 +51,7 @@
     <button class="tab" data-view="ratings">Power Ratings</button>
     <button class="tab" data-view="model">Model Record</button>
     <button class="tab" data-view="news">News</button>
+    <a class="tab" href="brief/">Daily Brief ↗</a>
     <button class="tab" data-view="tracker">My Tracker</button>
     <button class="tab" data-view="tools">Bet Tools</button>
     <button class="tab" data-view="method">How It Works</button>
@@ -59,6 +60,7 @@
   <main>
     <!-- PICKS BOARD -->
     <section class="view active" id="view-board">
+      <div class="signup-slot"></div>
       <div class="section-head">
         <h2>Today's Top Edges</h2>
         <span class="muted small">Highest expected value across every league, pregame</span>
@@ -104,6 +106,8 @@
         <h2>Model Record</h2>
         <span class="muted small">Every game this season, predicted using only games played before it, then graded against what happened and against ESPN's closing line.</span>
       </div>
+      <div class="card live-record" id="liveRecord"></div>
+      <div class="section-head"><h2>Backtest</h2><span class="muted small">How the model would have done this season, predicting each week blind.</span></div>
       <div class="model-grid" id="modelCards"></div>
     </section>
 
@@ -173,6 +177,7 @@
           <li><strong>Power ratings.</strong> Every final score this season is fed into a rating model that estimates how many points better or worse each team is than average. It adjusts for opponent and home field, caps blowouts, and weights recent games more. A second model splits that into offense and defense to project totals. See the Power Ratings tab.</li>
           <li><strong>Efficiency stats.</strong> Football ratings can be built from yards per play and turnovers (counted at half weight, since turnovers are partly luck), with the points each is worth learned from this season. Basketball ratings can use points per possession and pace, and discount opponents' hot or cold three-point shooting. The backtest compares this against scores alone and uses whichever predicts better in each league.</li>
           <li><strong>Data sources.</strong> ESPN for scores, box scores, closing lines and injury reports. nflverse play-by-play for NFL expected points added (EPA) per play, success rate and starting quarterbacks. CollegeFootballData.com for college football EPA, when its key is set. Open-Meteo for kickoff wind, temperature and rain. The Odds API for prices across sportsbooks.</li>
+          <li><strong>Daily Brief and live record.</strong> Every morning the site publishes a brief (and emails subscribers) with the model's picks, biggest leans, injury and weather watch, and the full slate. Every pick and lean in it is logged before the game starts and graded automatically against the final score. That live record is on the Model Record tab, losses included.</li>
           <li><strong>Official NBA injury report.</strong> The league's own report (published every 15 minutes on game days) is checked every 15 minutes and overrides other sources for every player it lists, including the stated reason. Teams that haven't filed yet are flagged.</li>
           <li><strong>Head-to-head history.</strong> Every upcoming game lists the teams' recent meetings (last 3–5 seasons, playoffs included), with results against the spread and the total where lines are known (all NFL games via nflverse, plus this season's games). It's shown for context. Past meetings add little once current team strength is known, so they don't move the projection.</li>
           <li><strong>Weather.</strong> Wind is the weather effect that reliably moves football scoring. The model learns, from this season's outdoor games, how much each mph over 10 changes the total, and applies it to the kickoff forecast.</li>
@@ -203,8 +208,11 @@
   </footer>
 
   <script src="model.js"></script>
+  <script src="shared.js"></script>
   <script src="insights.js"></script>
   <script src="demo.js"></script>
   <script src="app.js"></script>
+  <script src="config.js"></script>
+  <script src="signup.js"></script>
 </body>
 </html>
