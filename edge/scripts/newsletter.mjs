@@ -191,7 +191,7 @@ ${sec("Today's slate", slateHtml || '<p class="muted">No games today.</p>')}
 ${sec('Track record', recHtml)}
 <section class="card brief-sec"><h2>Archive</h2><ul class="archive">${archive.slice(0, 30).map((d) => `<li><a href="${d}.html">${esc(longDate(d))}</a></li>`).join('')}</ul></section>
 </main>
-<footer class="site-footer"><p>EdgeBoard is research, not betting advice, and never takes bets. 21+. Gambling problem? Call <strong>1-800-GAMBLER</strong>.</p></footer>
+<footer class="site-footer"><p>EdgeBoard is research, not betting advice, and never takes bets. 21+. Gambling problem? Call <strong>1-800-GAMBLER</strong>.</p><p class="credits">Data: ESPN · nflverse · NBA.com · weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> · <a href="../privacy.html">Privacy</a></p></footer>
 <script src="../config.js"></script><script src="../signup.js"></script>
 </body></html>`;
 }

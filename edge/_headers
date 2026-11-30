@@ -1,0 +1,7 @@
+# Cloudflare Pages cache rules (ignored by GitHub Pages)
+/data/*
+  Cache-Control: public, max-age=60
+/brief/*
+  Cache-Control: public, max-age=300
+/*.js
+  Cache-Control: public, max-age=300

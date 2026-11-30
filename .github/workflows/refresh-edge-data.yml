@@ -47,6 +47,7 @@ jobs:
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
+          OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
           RUNS_PER_DAY: "12"
           ODDS_CREDIT_RESERVE: "25"
         run: node edge/scripts/update-data.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.force_odds) && '--force-odds' || '' }}
