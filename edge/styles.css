@@ -228,3 +228,4 @@ td.tm img { width: 20px; height: 20px; object-fit: contain; }
 .ins-wrap { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .ins-h { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; color: var(--muted); }
 details.more summary { cursor: pointer; font-size: 12.5px; color: var(--blue); margin: 2px 0 6px; }
+.inputs { color: #c9d4e2; line-height: 1.5; }

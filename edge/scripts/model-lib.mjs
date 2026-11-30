@@ -314,6 +314,12 @@ export function evaluate(preds, P) {
     if (TL.length) {
       out.ou = record(TL, (p) => p.predTotal - p.total, (p) => p.actualTotal - p.total);
       out.marketTotalMae = avg(TL.map((p) => Math.abs(p.actualTotal - p.total)));
+      if (TL.length >= 40) {
+        // how much the model total deserves vs. the market total (0 = ignore the model)
+        let num = 0, den = 0;
+        for (const p of TL) { num += (p.actualTotal - p.total) * (p.predTotal - p.total); den += (p.predTotal - p.total) ** 2; }
+        out.weightT = den ? +Math.min(0.6, Math.max(0, num / den)).toFixed(3) : null;
+      }
     }
   }
   const buckets = [[0.5, 0.6], [0.6, 0.7], [0.7, 0.8], [0.8, 0.9], [0.9, 1.01]].map(([lo, hi]) => ({ lo, hi, n: 0, w: 0, p: 0 }));

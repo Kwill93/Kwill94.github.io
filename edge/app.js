@@ -107,8 +107,8 @@
   // ---------- site data files (written by the GitHub Action) ----------
   async function loadSiteData() {
     const get = (f) => fetch(`data/${f}?t=${Math.floor(Date.now() / 60000)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [ratings, odds] = await Promise.all([get('ratings.json'), get('odds.json')]);
-    state.ratings = ratings; state.odds = odds;
+    const [ratings, odds, injuries] = await Promise.all([get('ratings.json'), get('odds.json'), get('injuries.json')]);
+    state.ratings = ratings; state.odds = odds; state.injuries = injuries;
   }
 
   const normName = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -158,7 +158,8 @@
         .sort((a, b) => new Date(b.published) - new Date(a.published));
     }
     state.games.forEach((g) => {
-      const ext = state.demo ? {} : { ratings: state.ratings && state.ratings.leagues[g.league], books: matchBooks(g) };
+      const ext = state.demo ? {} : { ratings: state.ratings && state.ratings.leagues[g.league], books: matchBooks(g),
+        injuries: state.injuries && state.injuries.leagues && state.injuries.leagues[g.league] };
       g.postRatings = !!(state.ratings && g.state === 'post' && new Date(state.ratings.updated) > new Date(g.date));
       g.a = M.analyze(g, ext); trackOpeningLine(g);
     });
@@ -354,8 +355,21 @@
           <div class="stat"><div class="k">Model weight</div><div class="v">${Math.round((m.weight ?? 0.4) * 100)}%</div><div class="muted small">${m.weight != null ? 'learned from data' : 'default'}</div></div>
         </div>
         ${cal ? `<div class="cal"><div class="muted small">Calibration: when the model gave the favorite this chance (bar), how often it won (marker)</div>${cal}</div>` : ''}
+        <div class="inputs small">${modelInputs(k, m)}</div>
         <div class="muted small">Settings ${m.tuned ? 'tuned by backtest' : 'default'}: recency half-life ${Math.round(m.halfLife)} days, shrinkage ${m.lambda} games, typical miss ±${m.sigma.toFixed(1)}.</div></div>`;
     }).join('');
+  }
+
+  function modelInputs(k, m) {
+    const V = { scores: 'final scores only', eff50: 'half final scores, half efficiency stats', eff100: 'efficiency stats' };
+    const eff = k === 'nfl' || k === 'ncaaf' ? 'yards per play + turnovers' : k === 'nba' || k === 'ncaab' ? 'points per possession, pace, 3-point luck' : '';
+    const rm = m.variantRmse || {};
+    const cmp = Object.keys(rm).length > 1 ? ` Blind test error: ${Object.entries(rm).map(([v, e]) => `${V[v].split(',')[0]} ±${e.toFixed(1)}`).join(' · ')}.` : '';
+    let s = `<b>Ratings built from:</b> ${V[m.variant] || 'final scores'}${m.variant !== 'scores' && eff ? ` (${eff})` : ''}.${cmp}`;
+    if (m.context && m.context.pointsPerYardPerPlay != null) s += ` Learned: +1 yard/play ≈ ${m.context.pointsPerYardPerPlay} pts, a turnover ≈ ${m.context.pointsPerTurnover} pts.`;
+    if (m.totalsPace) s += ' Totals use pace × points per possession.';
+    if (m.absence) s += m.absence.events ? ` <b>Absences:</b> ${k === 'nfl' || k === 'ncaaf' ? `missing starting QB ≈ ${m.absence.beta.toFixed(1)} pts` : `${m.absence.beta.toFixed(2)} pts per point of player value`}, learned from ${m.absence.events} games with regulars out.` : '';
+    return s;
   }
 
   // ---------- power ratings ----------

@@ -104,6 +104,44 @@
     return out;
   }
 
+  // Chance a listed player sits, by report status.
+  function missProb(status, league) {
+    const st = String(status || '').toLowerCase();
+    if (/\bactive\b|available/.test(st) && !/inactive/.test(st)) return 0;
+    if (/out|injured reserve|suspen|ir\b|pup/.test(st)) return 1;
+    if (st.includes('doubtful')) return 0.8;
+    if (st.includes('questionable')) return league === 'nfl' ? 0.3 : 0.5;
+    if (st.includes('day-to-day') || st.includes('probable')) return 0.25;
+    return 0.5;
+  }
+  /**
+   * Points lost to injuries per side. Only players still in the rotation count (they played in one of
+   * the team's last 3 games); longer absences are already baked into the ratings.
+   */
+  function injuryAdj(game, rh, ra, inj, league) {
+    const side = (team, rt) => {
+      const list = (inj && inj[team.id]) || [];
+      const res = { lost: 0, list: [], feed: !!inj };
+      for (const i of list) {
+        const p = missProb(i.st, league);
+        if (!p) continue;   // cleared to play
+        let pts = 0, note = '';
+        if (rt.players) {                                   // basketball
+          const pl = rt.players.find((x) => x.id === i.id || x.n === i.n);
+          if (pl && pl.recent) { pts = pl.pts * p; note = `${pl.min} min, game score ${pl.gs}`; }
+          else if (pl) note = 'already missing games, reflected in rating';
+        } else if (rt.qb && (rt.qb.id === i.id || rt.qb.n === i.n)) {   // football: starting QB
+          pts = rt.qb.pts * p; note = 'starting QB';
+        } else if (rt.skill && rt.skill.some((x) => x.id === i.id || x.n === i.n)) note = 'key skill player (not modeled)';
+        res.lost += pts;
+        res.list.push({ n: i.n, pos: i.pos, st: i.st, c: i.c, p, pts: +pts.toFixed(2), note });
+      }
+      res.list.sort((a, b) => b.pts - a.pts || (b.note ? 1 : 0) - (a.note ? 1 : 0));
+      return res;
+    };
+    return { home: side(game.home, rh), away: side(game.away, ra) };
+  }
+
   /**
    * game: normalized game.  ext.ratings: that league's entry in ratings.json.
    * ext.books: odds per sportsbook, oriented to this game's home/away:
@@ -129,8 +167,24 @@
       out.ratings = { home: rh, away: ra };
       out.rest = restAdj(game, L, rh, ra);
       const ok = MM.n >= 60;
-      modelMargin = rh.rating - ra.rating + hfa + out.rest.home - out.rest.away + (ok ? MM.bias || 0 : 0);
-      if (ext.ratings.mu && L.sigmaT && rh.off != null) modelTotal = 2 * ext.ratings.mu + rh.off - ra.def + ra.off - rh.def + (ok ? MM.totalBias || 0 : 0);
+      // pace: expected possessions relative to an average game (basketball efficiency model)
+      const PM = ext.ratings.pace && ext.ratings.pace.mu;
+      const pf = PM && rh.pace != null && ra.pace != null ? (PM + rh.pace + ra.pace) / PM : 1;
+      out.pace = PM && rh.pace != null ? { poss: PM * pf, avg: PM } : null;
+      out.injuries = injuryAdj(game, rh, ra, ext.injuries, game.league);
+      out.league3 = MM.context && MM.context.threePct;
+      const parts = {
+        ratings: (rh.rating - ra.rating) * (MM.marginPace ? pf : 1),
+        home: hfa * (MM.marginPace ? pf : 1),
+        rest: out.rest.home - out.rest.away,
+        injuries: out.injuries.away.lost - out.injuries.home.lost,
+        bias: ok ? MM.bias || 0 : 0,
+      };
+      out.parts = parts;
+      modelMargin = parts.ratings + parts.home + parts.rest + parts.injuries + parts.bias;
+      if (ext.ratings.mu && L.sigmaT && rh.off != null) {
+        modelTotal = (2 * ext.ratings.mu + rh.off - ra.def + ra.off - rh.def) * (MM.totalsPace ? pf : 1) + (ok ? MM.totalBias || 0 : 0);
+      }
     } else {
       const wh = shrunkWinPct(game.home.record, L.k, L.soccer);
       const wa = shrunkWinPct(game.away.record, L.k, L.soccer);
@@ -161,7 +215,9 @@
     // aren't distorted by converting extreme moneylines back into margins.
     const mktMargin = out.mktSpread != null ? -out.mktSpread : out.pHomeMarket != null ? L.sigma * normInv(out.pHomeMarket) : null;
     out.projMargin = mktMargin != null ? (1 - w) * mktMargin + w * modelMargin : modelMargin;
-    out.projTotal = modelTotal != null ? (out.mktTotal != null ? (1 - w) * out.mktTotal + w * modelTotal : modelTotal) : out.mktTotal;
+    const wT = MM.weightT != null && MM.n >= 60 ? MM.weightT : w;
+    out.weightT = wT;
+    out.projTotal = modelTotal != null ? (out.mktTotal != null ? (1 - wT) * out.mktTotal + wT * modelTotal : modelTotal) : out.mktTotal;
 
     // tags
     if (out.pHomeMarket != null) {
