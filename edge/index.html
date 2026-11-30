@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EdgeBoard — Sports Betting Intel & Predictions</title>
+  <meta name="description" content="Live scores, odds, line movement and model-based betting predictions. Research only — no betting on this site." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ticker 1: live scores -->
+  <div class="ticker ticker-scores" aria-label="Live scores ticker">
+    <span class="ticker-label">SCORES</span>
+    <div class="ticker-track"><div class="ticker-content" id="tickerScores">Loading scores…</div></div>
+  </div>
+
+  <header class="site-header">
+    <div class="brand">
+      <span class="logo">◆</span>
+      <div>
+        <h1>EdgeBoard</h1>
+        <p class="tagline">Scores · Lines · Model picks. Research only, no wagering here.</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span id="feedStatus" class="pill">Connecting…</span>
+      <span id="lastUpdated" class="muted small"></span>
+      <button id="refreshBtn" class="btn btn-ghost" title="Refresh now">↻ Refresh</button>
+    </div>
+  </header>
+
+  <!-- Ticker 2: lines + headlines -->
+  <div class="ticker ticker-lines" aria-label="Lines and headlines ticker">
+    <span class="ticker-label alt">LINES & NEWS</span>
+    <div class="ticker-track"><div class="ticker-content slow" id="tickerLines">Loading lines…</div></div>
+  </div>
+
+  <div id="demoBanner" class="demo-banner hidden">
+    Live feed unavailable — showing <strong>sample data</strong> so you can explore the layout. Picks below are not real.
+  </div>
+
+  <nav class="tabs" id="mainTabs">
+    <button class="tab active" data-view="board">Picks Board</button>
+    <button class="tab" data-view="live">Live Edges</button>
+    <button class="tab" data-view="news">News</button>
+    <button class="tab" data-view="tracker">My Tracker</button>
+    <button class="tab" data-view="tools">Bet Tools</button>
+    <button class="tab" data-view="method">How It Works</button>
+  </nav>
+
+  <main>
+    <!-- PICKS BOARD -->
+    <section class="view active" id="view-board">
+      <div class="section-head">
+        <h2>Today's Top Edges</h2>
+        <span class="muted small">Highest expected value across every league, pregame</span>
+      </div>
+      <div class="top-picks" id="topPicks"></div>
+
+      <div class="section-head">
+        <h2>Full Slate</h2>
+        <div class="filters">
+          <div class="league-chips" id="leagueChips"></div>
+          <label class="toggle"><input type="checkbox" id="onlyEdges" /> Only show picks</label>
+          <select id="sortBy">
+            <option value="time">Sort: Start time</option>
+            <option value="edge">Sort: Biggest edge</option>
+            <option value="conf">Sort: Confidence</option>
+          </select>
+        </div>
+      </div>
+      <div class="games-grid" id="gamesGrid"></div>
+    </section>
+
+    <!-- LIVE -->
+    <section class="view" id="view-live">
+      <div class="section-head">
+        <h2>Live Edges</h2>
+        <span class="muted small">In-game pace vs. the pregame total, and how the favorite is holding up</span>
+      </div>
+      <div class="games-grid" id="liveGrid"></div>
+    </section>
+
+    <!-- NEWS -->
+    <section class="view" id="view-news">
+      <div class="section-head">
+        <h2>Headlines That Move Lines</h2>
+        <span class="muted small">Injuries, trades, and team news by league</span>
+      </div>
+      <div class="news-grid" id="newsGrid"></div>
+    </section>
+
+    <!-- TRACKER -->
+    <section class="view" id="view-tracker">
+      <div class="section-head">
+        <h2>My Pick Tracker</h2>
+        <span class="muted small">Saved in this browser. Picks are graded automatically when games go final.</span>
+      </div>
+      <div class="tracker-summary" id="trackerSummary"></div>
+      <div id="trackerList"></div>
+    </section>
+
+    <!-- TOOLS -->
+    <section class="view" id="view-tools">
+      <div class="section-head"><h2>Bet Tools</h2></div>
+      <div class="tools-grid">
+        <div class="card tool">
+          <h3>Odds Converter</h3>
+          <label>American <input type="number" id="convAm" value="-110" /></label>
+          <label>Decimal <input type="number" step="0.01" id="convDec" /></label>
+          <label>Fractional <input type="text" id="convFrac" readonly /></label>
+          <label>Implied probability <input type="text" id="convProb" readonly /></label>
+        </div>
+
+        <div class="card tool">
+          <h3>Expected Value + Kelly</h3>
+          <label>Odds (American) <input type="number" id="evOdds" value="150" /></label>
+          <label>Your win probability (%) <input type="number" id="evProb" value="45" /></label>
+          <label>Bankroll ($) <input type="number" id="evBank" value="1000" /></label>
+          <div class="tool-out" id="evOut"></div>
+        </div>
+
+        <div class="card tool">
+          <h3>Parlay Calculator</h3>
+          <div id="parlayLegs"></div>
+          <button class="btn btn-ghost small" id="addLeg">+ Add leg</button>
+          <label>Stake ($) <input type="number" id="parlayStake" value="10" /></label>
+          <div class="tool-out" id="parlayOut"></div>
+        </div>
+
+        <div class="card tool">
+          <h3>Vig / Hold Calculator</h3>
+          <label>Side A odds <input type="number" id="vigA" value="-110" /></label>
+          <label>Side B odds <input type="number" id="vigB" value="-110" /></label>
+          <div class="tool-out" id="vigOut"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- METHOD -->
+    <section class="view" id="view-method">
+      <div class="card prose">
+        <h2>How the predictions work</h2>
+        <p>Every game gets two probabilities, and the gap between them is the edge.</p>
+        <ol>
+          <li><strong>Market probability.</strong> The sportsbook moneyline converted to an implied probability, with the vig removed so both sides add to 100%. Markets are sharp, so this is the starting point.</li>
+          <li><strong>Team-strength model.</strong> Each team's record, shrunk toward .500 early in the season, compared head to head with the log5 method and adjusted for home field (each sport gets its own home edge and scoring spread).</li>
+          <li><strong>Blend.</strong> The model gets 35% weight and the market 65%. A record-based model alone is cruder than a betting market, so it should only nudge it.</li>
+          <li><strong>Price check.</strong> The blended probability is compared with the <em>actual</em> price, vig included, for both the moneyline and the spread. A pick shows only when expected value is above +2%.</li>
+          <li><strong>Confidence and stake.</strong> Stars scale with EV. Suggested units are quarter-Kelly, capped at 3 units.</li>
+        </ol>
+        <h3>Other signals</h3>
+        <ul>
+          <li><strong>Line movement:</strong> the first line this browser sees is saved, and later moves are flagged. A line moving toward a side is often sharp money ("steam").</li>
+          <li><strong>Live pace:</strong> for games in progress, current scoring is projected to a full game and compared with the pregame total.</li>
+        </ul>
+        <h3>Honest limits</h3>
+        <p>This is a research tool, not a guarantee. Records ignore injuries, rest and schedule strength, and a 3% edge loses often in the short run. Track results in <em>My Tracker</em> before trusting any model with real money.</p>
+        <p class="rg">If gambling stops being fun, call or text <strong>1-800-GAMBLER</strong> (US). Must be 21+ (18+ in some places) where sports betting is legal.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>EdgeBoard does not take bets or link to sportsbooks. Data: ESPN public feeds. Odds may be delayed; check your book before betting.</p>
+    <p>Gambling problem? Call <strong>1-800-GAMBLER</strong>. 21+.</p>
+  </footer>
+
+  <script src="model.js"></script>
+  <script src="demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
