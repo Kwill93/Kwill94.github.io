@@ -229,10 +229,37 @@ async function updateOdds() {
   await writeFile(outPath, JSON.stringify(out));
 }
 
+// ---------- diagnostics: print ESPN box score + injury shapes (temporary) ----------
+async function probe() {
+  const short = (o, n = 600) => JSON.stringify(o)?.slice(0, n);
+  for (const key of ['nfl', 'nba', 'ncaab', 'ncaaf']) {
+    const L = LEAGUES[key];
+    try {
+      const sb = (await getJSON(`${ESPN}${L.path}/scoreboard?limit=50${L.groups ? `&groups=${L.groups}` : ''}`)).json;
+      let ev = (sb.events || []).find((e) => e.status?.type?.state === 'post');
+      if (!ev) { const games = await fetchResults(key); ev = { id: games.at(-1)?.id }; }
+      const sm = (await getJSON(`${ESPN}${L.path}/summary?event=${ev.id}`)).json;
+      const bt = sm.boxscore?.teams?.[0];
+      console.log(`PROBE ${key} summary keys: ${Object.keys(sm).join(',')}`);
+      console.log(`PROBE ${key} team stats: ${short((bt?.statistics || []).map((x) => [x.name, x.label, x.displayValue]), 2500)}`);
+      const bp = sm.boxscore?.players?.[0];
+      console.log(`PROBE ${key} players[0] keys: ${Object.keys(bp || {}).join(',')} team=${bp?.team?.id}`);
+      (bp?.statistics || []).forEach((st, i) => console.log(`PROBE ${key} players.stat[${i}] name=${st.name} keys=${short(st.keys || st.names || st.labels, 400)} athlete0=${short(st.athletes?.[0], 500)}`));
+      console.log(`PROBE ${key} summary.injuries: ${short(sm.injuries, 800)}`);
+    } catch (e) { console.log(`PROBE ${key} summary failed: ${e.message}`); }
+    try {
+      const inj = (await getJSON(`${ESPN}${L.path}/injuries`)).json;
+      console.log(`PROBE ${key} injuries keys: ${Object.keys(inj).join(',')} count=${inj.injuries?.length}`);
+      console.log(`PROBE ${key} injuries[0]: ${short(inj.injuries?.[0], 1500)}`);
+    } catch (e) { console.log(`PROBE ${key} injuries failed: ${e.message}`); }
+  }
+}
+
 // ---------- main ----------
 if (import.meta.url === `file://${process.argv[1]}`) {
   await mkdir(DATA_DIR, { recursive: true });
   let failed = false;
+  await probe().catch((e) => console.log('probe error', e.message));
   if (!args.has('--odds-only')) await updateRatings().catch((e) => { failed = true; console.error('ratings:', e.message); });
   if (!args.has('--ratings-only')) await updateOdds().catch((e) => { failed = true; console.error('odds:', e.message); });
   process.exit(failed ? 1 : 0);
