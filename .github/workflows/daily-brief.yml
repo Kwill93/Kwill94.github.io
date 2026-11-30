@@ -1,0 +1,60 @@
+name: EdgeBoard Daily Brief
+
+on:
+  workflow_dispatch:
+    inputs:
+      send_email:
+        description: "Email the brief (if Buttondown is set up and it hasn't gone out today)"
+        type: boolean
+        default: true
+  schedule:
+    # 14:33 UTC = 9:33 AM Eastern (10:33 during daylight time)
+    - cron: "33 14 * * *"
+  push:
+    paths:
+      - "edge/scripts/newsletter.mjs"
+      - ".github/workflows/daily-brief.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-brief
+  cancel-in-progress: false
+
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Build the brief, log picks, email subscribers
+        env:
+          BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
+          SITE_URL: https://kwill93.github.io/Kwill94.github.io/edge/
+        # only main sends email and keeps the pick log; test runs on other branches just build
+        run: node edge/scripts/newsletter.mjs ${{ (github.ref != 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && !inputs.send_email)) && '--no-send' || '' }}
+
+      - name: Commit brief and pick log
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tmp=$(mktemp -d); cp -r edge/brief "$tmp/"; cp edge/data/picklog.json "$tmp/"
+          for i in 1 2 3 4; do
+            git fetch -q origin "$GITHUB_REF_NAME"
+            git reset -q --hard "origin/$GITHUB_REF_NAME"
+            mkdir -p edge/brief; cp -r "$tmp/brief/." edge/brief/; cp "$tmp/picklog.json" edge/data/picklog.json
+            git add edge/brief edge/data/picklog.json
+            if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+            git commit -q -m "Daily Brief $(TZ=America/New_York date +%Y-%m-%d)"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

@@ -229,3 +229,24 @@ td.tm img { width: 20px; height: 20px; object-fit: contain; }
 .ins-h { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; color: var(--muted); }
 details.more summary { cursor: pointer; font-size: 12.5px; color: var(--blue); margin: 2px 0 6px; }
 .inputs { color: #c9d4e2; line-height: 1.5; }
+
+/* Daily Brief signup + brief pages */
+.signup { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 18px; border-color: rgba(34,211,127,.3); }
+.signup-copy { display: flex; flex-direction: column; gap: 2px; flex: 1 1 280px; }
+.signup-copy b { font-size: 15px; }
+.signup-form { display: flex; gap: 8px; flex: 1 1 320px; }
+.signup-form input[type=email] { flex: 1; min-width: 0; }
+.signup-fine { flex-basis: 100%; }
+.signup a { color: var(--green); }
+.btn.cta { background: var(--green); color: #04140b; border-color: var(--green); font-weight: 700; }
+.gold { color: var(--gold); }
+a.tab { text-decoration: none; }
+.live-record { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.live-record h3 { font-size: 16px; }
+main.brief { max-width: 900px; display: flex; flex-direction: column; gap: 14px; }
+.brief-sec h2 { font-size: 17px; margin-bottom: 8px; }
+.brief-sec h3 { font-size: 14px; margin: 14px 0 6px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.brief-sec ul { margin: 0; padding-left: 18px; line-height: 1.6; }
+.brief-table th, .brief-table td { padding: 7px 9px; font-size: 13px; }
+.archive { columns: 2; }
+.archive a { color: var(--green); }
