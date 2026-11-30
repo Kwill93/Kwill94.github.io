@@ -188,3 +188,17 @@ th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spa
   .tabs { padding-left: 14px; }
   .games-grid { grid-template-columns: 1fr; }
 }
+
+/* Odds comparison + ratings */
+.proj { margin-top: -4px; }
+.proj b { color: var(--text); }
+.compare summary { cursor: pointer; font-size: 12.5px; color: var(--blue); }
+.cmp-wrap { overflow-x: auto; margin-top: 8px; }
+table.cmp th, table.cmp td { padding: 6px 8px; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.cmp { background: var(--panel-2); }
+td.best { color: var(--green); font-weight: 700; background: var(--green-dim); }
+td.best .pr { color: var(--green); }
+td .pr { color: var(--muted); }
+td.tm { display: flex; align-items: center; gap: 8px; }
+td.tm img { width: 20px; height: 20px; object-fit: contain; }
+.btn.track { white-space: nowrap; flex: none; }

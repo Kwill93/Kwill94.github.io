@@ -8,7 +8,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  const state = { games: [], news: [], demo: false, league: 'all', onlyEdges: false, sort: 'time' };
+  const state = { games: [], news: [], demo: false, league: 'all', onlyEdges: false, sort: 'time', ratings: null, odds: null, prLeague: 'nfl' };
 
   // ---------- storage ----------
   const store = {
@@ -63,7 +63,7 @@
     const recs = c.records || [];
     const rt = (recs.find((r) => r.type === 'total' || r.name === 'overall' || r.name === 'All Splits') || recs[0] || {}).summary;
     return {
-      abbr: c.team.abbreviation, name: c.team.displayName, short: c.team.shortDisplayName || c.team.name,
+      id: c.team.id, abbr: c.team.abbreviation, name: c.team.displayName, short: c.team.shortDisplayName || c.team.name,
       logo: c.team.logo, score: parseInt(c.score, 10) || 0, record: M.parseRecord(rt), recordText: rt || '',
       winner: c.winner,
     };
@@ -101,12 +101,48 @@
     }));
   }
 
+  // ---------- site data files (written by the GitHub Action) ----------
+  async function loadSiteData() {
+    const get = (f) => fetch(`data/${f}?t=${Math.floor(Date.now() / 60000)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const [ratings, odds] = await Promise.all([get('ratings.json'), get('odds.json')]);
+    state.ratings = ratings; state.odds = odds;
+  }
+
+  const normName = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/^la /, 'los angeles ').replace(/[^a-z0-9]/g, '');
+  const mascot = (s) => String(s || '').trim().split(/\s+/).pop().toLowerCase();
+  function nameScore(espn, odds) {
+    const a = normName(espn), b = normName(odds);
+    if (a === b) return 2;
+    if (a.length > 5 && b.length > 5 && (a.includes(b) || b.includes(a))) return 1.5;
+    return mascot(espn) === mascot(odds) ? 1 : 0;
+  }
+  // Find this game's event in odds.json and orient each book to ESPN's home/away.
+  function matchBooks(g) {
+    const events = state.odds && state.odds.leagues && state.odds.leagues[g.league];
+    if (!events) return null;
+    let best = null, bestScore = 0;
+    for (const e of events) {
+      if (Math.abs(new Date(e.start) - new Date(g.date)) > 18 * 3600e3) continue;
+      for (const flip of [false, true]) {
+        const h = nameScore(g.home.name, flip ? e.away : e.home), a = nameScore(g.away.name, flip ? e.home : e.away);
+        if (h && a && h + a >= 3 && h + a > bestScore) { best = { e, flip }; bestScore = h + a; }
+      }
+    }
+    if (!best) return null;
+    return best.e.books.map((b) => best.flip ? {
+      title: b.title, t: b.t,
+      ml: b.ml && [b.ml[1], b.ml[0]], sp: b.sp && [b.sp[2], b.sp[3], b.sp[0], b.sp[1]], tot: b.tot,
+    } : b);
+  }
+
   async function loadAll() {
     const keys = Object.keys(LEAGUES);
     const [boards, news] = await Promise.all([
+      loadSiteData().then(() => null),
       Promise.allSettled(keys.map((k) => loadScoreboard(k))),
       Promise.allSettled(keys.map((k) => loadNews(k))),
-    ]);
+    ]).then(([, b, n]) => [b, n]);
     const ok = boards.filter((b) => b.status === 'fulfilled');
     if (!ok.length) {
       state.demo = true;
@@ -118,7 +154,10 @@
       state.news = news.filter((n) => n.status === 'fulfilled').flatMap((n) => n.value)
         .sort((a, b) => new Date(b.published) - new Date(a.published));
     }
-    state.games.forEach((g) => { g.a = M.analyze(g); trackOpeningLine(g); });
+    state.games.forEach((g) => {
+      const ext = state.demo ? {} : { ratings: state.ratings && state.ratings.leagues[g.league], books: matchBooks(g) };
+      g.a = M.analyze(g, ext); trackOpeningLine(g);
+    });
     await gradeTracker();
     renderAll();
   }
@@ -192,13 +231,14 @@
     setTicker($('tickerScores'), scores || '<span class="tick">No games on the board right now</span>', 60);
 
     const lines = [];
-    state.games.filter((g) => g.state === 'pre' && g.odds).forEach((g) => {
-      const o = g.odds;
-      const fav = o.spread != null ? (o.spread <= 0 ? g.home : g.away) : null;
-      const sp = o.spread != null ? `${fav.abbr} ${M.fmtLine(-Math.abs(o.spread))}` : '';
+    state.games.filter((g) => g.state === 'pre' && (g.odds || g.a.books.length)).forEach((g) => {
+      const half = (x) => (x == null ? null : Math.round(x * 2) / 2);
+      const spr = half(g.a.mktSpread), tot = half(g.a.mktTotal);
+      const fav = spr != null ? (spr <= 0 ? g.home : g.away) : null;
+      const sp = spr != null ? `${fav.abbr} ${M.fmtLine(-Math.abs(spr))}` : '';
       const mv = g.move && g.move.spread ? ` <span class="${g.move.spread < 0 ? 'up' : 'down'}">(${g.move.spread > 0 ? '+' : ''}${g.move.spread})</span>` : '';
       const pick = g.a.best ? ` <span class="up">◆ ${esc(g.a.best.label)}</span>` : '';
-      lines.push(`<span class="tick"><span class="lg">${lgName(g.league)}</span>${esc(g.away.abbr)} @ ${esc(g.home.abbr)} <span class="muted">${esc(sp)}${mv}${o.total ? ' · O/U ' + o.total : ''}</span>${pick}</span>`);
+      lines.push(`<span class="tick"><span class="lg">${lgName(g.league)}</span>${esc(g.away.abbr)} @ ${esc(g.home.abbr)} <span class="muted">${esc(sp)}${mv}${tot ? ' · O/U ' + tot : ''}</span>${pick}</span>`);
     });
     state.news.slice(0, 12).forEach((n) => {
       lines.push(`<span class="tick"><span class="lg" style="color:var(--gold)">${lgName(n.league)} NEWS</span>${esc(n.headline)}</span>`);
@@ -221,12 +261,17 @@
     const a = g.a, o = g.odds || {};
     const pH = a.pHome;
     const tracked = isTracked(g, a.best);
-    const fav = o.spread != null ? (o.spread <= 0 ? g.home : g.away) : null;
+    const half = (x) => (x == null ? null : Math.round(x * 2) / 2);
+    const sp = half(a.mktSpread), nb = a.books.length;
+    const fav = sp != null ? (sp <= 0 ? g.home : g.away) : null;
+    const mlA = nb ? bestOf(a.books, (b) => b.ml && b.ml[0]) : o.awayML, mlH = nb ? bestOf(a.books, (b) => b.ml && b.ml[1]) : o.homeML;
     const lines = `<div class="lines">
-      <div class="line-box"><div class="k">Spread</div><div class="v">${fav ? esc(fav.abbr) + ' ' + M.fmtLine(-Math.abs(o.spread)) : '—'}</div>${g.move ? mvSpan(g.move.spread, 1, true) : ''}</div>
-      <div class="line-box"><div class="k">Moneyline</div><div class="v">${o.awayML != null ? M.fmtAm(o.awayML) + ' / ' + M.fmtAm(o.homeML) : '—'}</div></div>
-      <div class="line-box"><div class="k">Total</div><div class="v">${o.total ?? '—'}</div>${g.move ? mvSpan(g.move.total) : ''}</div>
+      <div class="line-box"><div class="k">Spread${nb ? ' (cons.)' : ''}</div><div class="v">${fav ? esc(fav.abbr) + ' ' + M.fmtLine(-Math.abs(sp)) : '—'}</div>${g.move ? mvSpan(g.move.spread, 1, true) : ''}</div>
+      <div class="line-box"><div class="k">${nb ? 'Best ML' : 'Moneyline'}</div><div class="v">${mlA != null ? M.fmtAm(mlA) + ' / ' + M.fmtAm(mlH) : '—'}</div></div>
+      <div class="line-box"><div class="k">Total${nb ? ' (cons.)' : ''}</div><div class="v">${half(a.mktTotal) ?? '—'}</div>${g.move ? mvSpan(g.move.total) : ''}</div>
     </div>`;
+    const proj = a.source === 'ratings'
+      ? `<div class="proj small muted">Projection (ratings + market): <b>${esc((a.projMargin >= 0 ? g.home : g.away).abbr)} by ${Math.abs(a.projMargin).toFixed(1)}</b>${a.projTotal != null && a.modelTotal != null ? ` · total <b>${a.projTotal.toFixed(1)}</b>` : ''}</div>` : '';
 
     let verdict = '';
     if (g.state === 'pre') {
@@ -235,10 +280,10 @@
         verdict = `<div class="pick"><div>
           <div class="lbl">MODEL PICK · ${b.units}u</div>
           <div class="txt">${esc(b.label)}</div>
-          <div class="why">${M.pct(b.prob, 1)} to win vs ${M.pct(b.breakeven, 1)} breakeven · EV <b class="up">+${M.pct(b.ev, 1)}</b></div>
+          <div class="why">${b.book && nb ? `Best price at <b>${esc(b.book)}</b> · ` : ''}${M.pct(b.prob, 1)} to hit vs ${M.pct(b.breakeven, 1)} breakeven · EV <b class="up">+${M.pct(b.ev, 1)}</b></div>
           <div class="stars">${stars(b.stars)}</div></div>
           <button class="btn small track ${tracked ? 'tracked' : ''}" data-id="${esc(g.id)}">${tracked ? '✓ Tracked' : '+ Track'}</button></div>`;
-      } else if (!g.odds) {
+      } else if (!g.odds && !nb) {
         verdict = `<div class="nopick">No odds posted yet. Model lean: ${pH >= 0.5 ? esc(g.home.abbr) : esc(g.away.abbr)} ${M.pct(Math.max(pH, 1 - pH))}</div>`;
       } else {
         const w = a.projMargin >= 0 ? g.home : g.away;
@@ -257,8 +302,58 @@
       <span class="${g.state === 'in' ? 'live' : ''}">${g.state === 'in' ? '● ' : ''}${esc(statusText(g))}</span></div>`;
     const bar = `<div class="prob-bar" title="Blended win probability"><div class="a" style="width:${(1 - pH) * 100}%"></div><div class="h" style="width:${pH * 100}%"></div></div>`;
     return `<div class="card game-card ${a.best && g.state === 'pre' ? 'has-pick' : ''}">${top}
-      ${teamRow(g.away, 1 - pH, g)}${teamRow(g.home, pH, g)}${bar}${lines}${verdict}
-      ${tags ? `<div class="tags">${tags}</div>` : ''}</div>`;
+      ${teamRow(g.away, 1 - pH, g)}${teamRow(g.home, pH, g)}${bar}${lines}${proj}${verdict}
+      ${tags ? `<div class="tags">${tags}</div>` : ''}${nb ? compareTable(g) : ''}</div>`;
+  }
+
+  function bestOf(books, f) {
+    const v = books.map(f).filter((x) => x != null);
+    return v.length ? v.reduce((p, c) => (M.amToDec(c) > M.amToDec(p) ? c : p)) : null;
+  }
+
+  // Odds by sportsbook, best price per column highlighted.
+  function compareTable(g) {
+    const books = g.a.books;
+    const cols = [
+      [`${g.away.abbr} spread`, (b) => b.sp && [b.sp[0], b.sp[1]], 'sp'], [`${g.home.abbr} spread`, (b) => b.sp && [b.sp[2], b.sp[3]], 'sp'],
+      [`${g.away.abbr} ML`, (b) => b.ml && [null, b.ml[0]], 'ml'], [`${g.home.abbr} ML`, (b) => b.ml && [null, b.ml[1]], 'ml'],
+      ['Over', (b) => b.tot && [b.tot[0], b.tot[1]], 'over'], ['Under', (b) => b.tot && [b.tot[2], b.tot[3]], 'under'],
+    ];
+    // value of an offer to the bettor: more points (or fewer for overs), then better price
+    const val = (kind, x) => (kind === 'sp' || kind === 'under' ? x[0] * 100 : kind === 'over' ? -x[0] * 100 : 0) + M.amToDec(x[1]);
+    const bestIdx = cols.map(([, f, kind]) => {
+      let bi = -1, bv = -Infinity;
+      books.forEach((b, i) => { const x = f(b); if (x && val(kind, x) > bv) { bv = val(kind, x); bi = i; } });
+      return bi;
+    });
+    const cell = (x, kind, isBest) => !x ? '<td class="muted">—</td>'
+      : `<td class="${isBest ? 'best' : ''}">${kind === 'sp' ? M.fmtLine(x[0]) + ' ' : kind === 'over' ? 'o' + x[0] + ' ' : kind === 'under' ? 'u' + x[0] + ' ' : ''}<span class="pr">${M.fmtAm(x[1])}</span></td>`;
+    return `<details class="compare"><summary>Compare ${books.length} sportsbook${books.length === 1 ? '' : 's'}</summary><div class="cmp-wrap"><table class="cmp">
+      <thead><tr><th>Book</th>${cols.map(([h]) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>
+      ${books.map((b, i) => `<tr><td>${esc(b.title)}</td>${cols.map(([, f, kind], c) => cell(f(b), kind, bestIdx[c] === i)).join('')}</tr>`).join('')}
+      </tbody></table></div></details>`;
+  }
+
+  // ---------- power ratings ----------
+  function renderRatings() {
+    const R = state.ratings && state.ratings.leagues;
+    const keys = R ? Object.keys(R).filter((k) => R[k].games) : [];
+    if (!keys.length) {
+      $('ratingsChips').innerHTML = '';
+      $('ratingsTable').innerHTML = '<div class="empty">Power ratings are built by the data workflow. They appear here after it first runs (see How It Works).</div>';
+      return;
+    }
+    if (!keys.includes(state.prLeague)) state.prLeague = keys[0];
+    $('ratingsChips').innerHTML = keys.map((k) => `<button class="chip pr ${k === state.prLeague ? 'active' : ''}" data-pr="${k}">${lgName(k)}</button>`).join('');
+    const L = R[state.prLeague];
+    const minGp = Math.max(1, Math.floor(Math.max(...Object.values(L.teams).map((t) => t.gp)) / 2));
+    const rows = Object.entries(L.teams).filter(([, t]) => t.gp >= minGp).sort((a, b) => b[1].rating - a[1].rating);
+    const sgn = (v) => (v > 0 ? '+' : '') + v.toFixed(1);
+    $('ratingsTable').innerHTML = `<p class="muted small">Points better than an average team on a neutral field, weighted toward recent games. ${L.games} games · updated ${esc(new Date(state.ratings.updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</p>
+      <div class="cmp-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Record</th><th>Rating</th><th>Offense</th><th>Defense</th><th>PPG</th><th>Opp PPG</th></tr></thead><tbody>
+      ${rows.map(([, t], i) => `<tr><td>${i + 1}</td><td class="tm">${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" />` : ''}${esc(t.name)}</td><td>${esc(t.rec)}</td>
+        <td class="${t.rating >= 0 ? 'up' : 'down'}"><b>${sgn(t.rating)}</b></td><td>${sgn(t.off)}</td><td>${sgn(t.def)}</td><td>${t.ppg}</td><td>${t.papg}</td></tr>`).join('')}
+      </tbody></table></div>`;
   }
 
   function renderChips() {
@@ -325,7 +420,7 @@
     if (i >= 0) picks.splice(i, 1);
     else picks.push({
       key, eventId: g.id, league: g.league, date: etDate(g.date), when: g.date, demo: state.demo,
-      type: b.type, side: b.side, line: b.line, am: b.am, label: b.label, prob: b.prob, ev: b.ev, units: b.units,
+      type: b.type, side: b.side, line: b.line, am: b.am, label: b.label, book: b.book, prob: b.prob, ev: b.ev, units: b.units,
       matchup: `${g.away.abbr} @ ${g.home.abbr}`, result: null,
     });
     store.set('eb_picks', picks);
@@ -423,7 +518,14 @@
     fs.textContent = state.demo ? 'Sample data' : '● Live feed';
     fs.className = 'pill ' + (state.demo ? 'warn' : 'ok');
     $('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
-    renderTickers(); renderChips(); renderBoard(); renderLive(); renderNews(); renderTracker();
+    const od = $('oddsStatus');
+    if (state.odds && state.odds.updated && !state.demo) {
+      const mins = Math.round((Date.now() - new Date(state.odds.updated)) / 60000);
+      const nbooks = new Set(Object.values(state.odds.leagues).flat().flatMap((e) => e.books.map((b) => b.title))).size;
+      od.textContent = `${nbooks} books · odds ${mins < 60 ? mins + 'm' : Math.round(mins / 60) + 'h'} old`;
+      od.classList.remove('hidden');
+    } else od.classList.add('hidden');
+    renderTickers(); renderChips(); renderBoard(); renderLive(); renderNews(); renderTracker(); renderRatings();
   }
 
   document.addEventListener('click', (e) => {
@@ -432,6 +534,8 @@
     if (t.classList.contains('tab')) {
       document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
       document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + t.dataset.view));
+    } else if (t.dataset.pr) {
+      state.prLeague = t.dataset.pr; renderRatings();
     } else if (t.classList.contains('chip')) {
       state.league = t.dataset.l; renderChips(); renderBoard();
     } else if (t.classList.contains('track')) {

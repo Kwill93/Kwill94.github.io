@@ -1,0 +1,50 @@
+name: Refresh EdgeBoard odds & ratings
+
+on:
+  workflow_dispatch:
+    inputs:
+      force_odds:
+        description: "Fetch odds now, ignoring the credit budget guard"
+        type: boolean
+        default: false
+  schedule:
+    # Every 2 hours at :23. Keep RUNS_PER_DAY below in sync if you change this.
+    - cron: "23 */2 * * *"
+  push:
+    paths:
+      - "edge/scripts/**"
+      - ".github/workflows/refresh-edge-data.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-edge-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build ratings and fetch odds
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          RUNS_PER_DAY: "12"
+          ODDS_CREDIT_RESERVE: "25"
+        run: node edge/scripts/update-data.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.force_odds) && '--force-odds' || '' }}
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add edge/data
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Refresh EdgeBoard data"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1

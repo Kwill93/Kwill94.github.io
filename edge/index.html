@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>EdgeBoard — Sports Betting Intel & Predictions</title>
   <meta name="description" content="Live scores, odds, line movement and model-based betting predictions. Research only — no betting on this site." />
+  <meta property="og:title" content="EdgeBoard: Sports Betting Intel & Predictions" />
+  <meta property="og:description" content="Live scores, odds from every book, power ratings and model picks for the NFL, NBA and college football." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0b0f14" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f14'/%3E%3Cpath d='M16 4 28 16 16 28 4 16Z' fill='%2322d37f'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -24,6 +29,7 @@
     </div>
     <div class="header-meta">
       <span id="feedStatus" class="pill">Connecting…</span>
+      <span id="oddsStatus" class="pill ok hidden"></span>
       <span id="lastUpdated" class="muted small"></span>
       <button id="refreshBtn" class="btn btn-ghost" title="Refresh now">↻ Refresh</button>
     </div>
@@ -42,6 +48,7 @@
   <nav class="tabs" id="mainTabs">
     <button class="tab active" data-view="board">Picks Board</button>
     <button class="tab" data-view="live">Live Edges</button>
+    <button class="tab" data-view="ratings">Power Ratings</button>
     <button class="tab" data-view="news">News</button>
     <button class="tab" data-view="tracker">My Tracker</button>
     <button class="tab" data-view="tools">Bet Tools</button>
@@ -79,6 +86,15 @@
         <span class="muted small">In-game pace vs. the pregame total, and how the favorite is holding up</span>
       </div>
       <div class="games-grid" id="liveGrid"></div>
+    </section>
+
+    <!-- POWER RATINGS -->
+    <section class="view" id="view-ratings">
+      <div class="section-head">
+        <h2>Power Ratings</h2>
+        <div class="league-chips" id="ratingsChips"></div>
+      </div>
+      <div id="ratingsTable"></div>
     </section>
 
     <!-- NEWS -->
@@ -143,11 +159,13 @@
         <h2>How the predictions work</h2>
         <p>Every game gets two probabilities, and the gap between them is the edge.</p>
         <ol>
-          <li><strong>Market probability.</strong> The sportsbook moneyline converted to an implied probability, with the vig removed so both sides add to 100%. Markets are sharp, so this is the starting point.</li>
-          <li><strong>Team-strength model.</strong> Each team's record, shrunk toward .500 early in the season, compared head to head with the log5 method and adjusted for home field (each sport gets its own home edge and scoring spread).</li>
-          <li><strong>Blend.</strong> The model gets 35% weight and the market 65%. A record-based model alone is cruder than a betting market, so it should only nudge it.</li>
-          <li><strong>Price check.</strong> The blended probability is compared with the <em>actual</em> price, vig included, for both the moneyline and the spread. A pick shows only when expected value is above +2%.</li>
-          <li><strong>Confidence and stake.</strong> Stars scale with EV. Suggested units are quarter-Kelly, capped at 3 units.</li>
+          <li><strong>Market probability.</strong> Moneylines from every US sportsbook we track, with each book's built-in cut removed, averaged into one consensus probability. Betting markets are sharp, so this is the anchor.</li>
+          <li><strong>Power ratings (NFL, NBA, college football).</strong> Every final score this season is fed into a rating model that estimates how many points better or worse each team is than average. It adjusts for opponent and home field, caps blowouts, and weights recent games more. A second model splits that into offense and defense to project totals. See the Power Ratings tab.</li>
+          <li><strong>Rest.</strong> NBA teams on the second night of a back-to-back lose about 1.5 points. Football teams coming off a bye gain a little.</li>
+          <li><strong>Other leagues</strong> use win-loss records, shrunk toward .500 early in the season, plus home field.</li>
+          <li><strong>Blend.</strong> The model gets 40% weight (35% for record-only leagues) and the market 60–65%. Models nudge the market rather than replace it.</li>
+          <li><strong>Line shopping.</strong> Every spread, moneyline and total at every book is priced against the blended projection, and the best one is shown with the book offering it. A pick shows only when expected value is above +2%.</li>
+          <li><strong>Confidence and stake.</strong> Stars scale with EV. Suggested units are quarter-Kelly, capped at 3 units (1 unit = 1% of bankroll).</li>
         </ol>
         <h3>Other signals</h3>
         <ul>
@@ -155,14 +173,14 @@
           <li><strong>Live pace:</strong> for games in progress, current scoring is projected to a full game and compared with the pregame total.</li>
         </ul>
         <h3>Honest limits</h3>
-        <p>This is a research tool, not a guarantee. Records ignore injuries, rest and schedule strength, and a 3% edge loses often in the short run. Track results in <em>My Tracker</em> before trusting any model with real money.</p>
+        <p>This is a research tool, not a guarantee. The ratings don't see injuries or depth charts, so check the news before betting. Football spreads near key numbers (3 and 7) are less exact than shown, and a 3% edge loses often in the short run. Track results in <em>My Tracker</em> before trusting any model with real money.</p>
         <p class="rg">If gambling stops being fun, call or text <strong>1-800-GAMBLER</strong> (US). Must be 21+ (18+ in some places) where sports betting is legal.</p>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p>EdgeBoard does not take bets or link to sportsbooks. Data: ESPN public feeds. Odds may be delayed; check your book before betting.</p>
+    <p>EdgeBoard does not take bets or link to sportsbooks. Data: ESPN public feeds and The Odds API. Odds may be delayed; check your book before betting.</p>
     <p>Gambling problem? Call <strong>1-800-GAMBLER</strong>. 21+.</p>
   </footer>
 
