@@ -56,7 +56,8 @@ jobs:
           key: edge-cache-${{ github.run_id }}
 
       - name: Commit updated data
-        if: ${{ !cancelled() }}   # save ratings even if the odds step errored
+        # only main keeps data (test runs on other branches just log), and save ratings even if the odds step errored
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
