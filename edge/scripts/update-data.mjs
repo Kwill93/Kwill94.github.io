@@ -34,9 +34,9 @@ const LEAGUES = {
            scoring: 'weeks', weeks: [[2, 16], [3, 1]], groups: 80, lowTierPrior: -14 },
   ncaab: { path: 'basketball/mens-college-basketball', hfa: 3.5, cap: 25, halfLife: 40, lambda: 3, strongEdge: 3, totals: true, warmupDays: 14,
            scoring: 'days', start: [10, 1], groups: 50, lowTierPrior: -12 },
-  nhl:   { path: 'hockey/nhl', hfa: 0.15, cap: 4, halfLife: 60, lambda: 8, strongEdge: 0.5, totals: true, warmupDays: 14,
+  nhl:   { noSpread: true, path: 'hockey/nhl', hfa: 0.15, cap: 4, halfLife: 60, lambda: 8, strongEdge: 0.5, totals: true, warmupDays: 14,
            scoring: 'days', start: [9, 1] },
-  epl:   { path: 'soccer/eng.1', hfa: 0.3, cap: 3, halfLife: 90, lambda: 4, strongEdge: 0.5, totals: true, warmupDays: 21,
+  epl:   { noSpread: true, path: 'soccer/eng.1', hfa: 0.3, cap: 3, halfLife: 90, lambda: 4, strongEdge: 0.5, totals: true, warmupDays: 21,
            scoring: 'days', start: [7, 1] },
 };
 
@@ -66,16 +66,19 @@ async function readJSON(p, d) { try { return JSON.parse(await readFile(p, 'utf8'
 // ---------- 1. results + ratings ----------
 function seasonYear(now = new Date()) { return now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1; }
 
+const LEAGUE_NOSPREAD = new Set(Object.keys(LEAGUES).filter((k) => LEAGUES[k].noSpread));
 const num = (v) => { if (v == null || v === '') return null; const n = parseFloat(String(v).replace(/^[ou]/i, '')); return Number.isFinite(n) ? n : null; };
 
 // Closing line ESPN keeps on finished games, as a home spread (e.g. -3.5) and total.
-function parseLine(o, h, a) {
+// ESPN's "details" is a moneyline in hockey/soccer, so those leagues keep totals only.
+function parseLine(o, h, a, noSpread = false) {
   if (!o) return null;
   const out = { total: num(o.overUnder) };
   const d = String(o.details || '').trim(), m = d.match(/^(\S+)\s+([+-]?\d+(?:\.\d+)?)$/);
   if (/^(EVEN|PK|PICK)/i.test(d)) out.spread = 0;
   else if (m) out.spread = m[1] === h.abbr ? +m[2] : m[1] === a.abbr ? -m[2] : null;
   if (out.spread == null) out.spread = num(o.spread);
+  if (noSpread || (out.spread != null && Math.abs(out.spread) > 70)) out.spread = null;
   return out.spread == null && out.total == null ? null : out;
 }
 
@@ -88,7 +91,7 @@ function normEvent(ev) {
   const t = (x) => ({ id: x.team.id, abbr: x.team.abbreviation, name: x.team.displayName, logo: x.team.logo, score: Number(x.score) });
   const h = t(H), a = t(A);
   if (!Number.isFinite(h.score) || !Number.isFinite(a.score)) return null;
-  return { id: ev.id, date: ev.date, neutral: !!c.neutralSite, home: h, away: a, line: parseLine(c.odds?.[0], h, a) };
+  return { id: ev.id, date: ev.date, neutral: !!c.neutralSite, home: h, away: a, line: parseLine(c.odds?.[0], h, a, LEAGUE_NOSPREAD.has(ev.__lg)) };
 }
 
 async function fetchResults(key) {
@@ -105,7 +108,7 @@ async function fetchResults(key) {
   }
   const pages = await pool(urls, 8, async (u) => { try { return (await getJSON(u)).json.events || []; } catch { return []; } });
   const seen = new Map();
-  pages.flat().forEach((e) => { const g = normEvent(e); if (g) seen.set(g.id, g); });
+  pages.flat().forEach((e) => { e.__lg = key; const g = normEvent(e); if (g) seen.set(g.id, g); });
   return [...seen.values()];
 }
 
@@ -122,14 +125,14 @@ async function attachLines(key, games, cache) {
     try {
       const { json } = await getJSON(`${ESPN}${L.path}/summary?event=${g.id}`);
       const pcs = json.pickcenter || [];
-      const line = pcs.map((pc) => parseLine(pc, g.home, g.away)).find(Boolean) || null;
+      const line = pcs.map((pc) => parseLine(pc, g.home, g.away, !!L.noSpread)).find(Boolean) || null;
       cache[ck(g)] = line ? [line.spread ?? null, line.total ?? null] : 0;
       if (line) found++;
     } catch { /* try again next run */ }
   });
   for (const g of games) {
     const c = cache[ck(g)];
-    if (!g.line && Array.isArray(c)) g.line = { spread: c[0], total: c[1] };
+    if (!g.line && Array.isArray(c)) g.line = { spread: L.noSpread ? null : c[0], total: c[1] };
   }
   return { fetched: todo.length, found, remaining: games.filter((g) => !g.line && !(ck(g) in cache)).length };
 }

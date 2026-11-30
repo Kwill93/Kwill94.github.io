@@ -128,8 +128,9 @@
       out.source = 'ratings';
       out.ratings = { home: rh, away: ra };
       out.rest = restAdj(game, L, rh, ra);
-      modelMargin = rh.rating - ra.rating + hfa + out.rest.home - out.rest.away;
-      if (ext.ratings.mu && L.sigmaT && rh.off != null) modelTotal = 2 * ext.ratings.mu + rh.off - ra.def + ra.off - rh.def;
+      const ok = MM.n >= 60;
+      modelMargin = rh.rating - ra.rating + hfa + out.rest.home - out.rest.away + (ok ? MM.bias || 0 : 0);
+      if (ext.ratings.mu && L.sigmaT && rh.off != null) modelTotal = 2 * ext.ratings.mu + rh.off - ra.def + ra.off - rh.def + (ok ? MM.totalBias || 0 : 0);
     } else {
       const wh = shrunkWinPct(game.home.record, L.k, L.soccer);
       const wa = shrunkWinPct(game.away.record, L.k, L.soccer);

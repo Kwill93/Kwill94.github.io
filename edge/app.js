@@ -36,7 +36,7 @@
     return isNaN(n) ? null : n;
   };
 
-  function parseOdds(o, home, away) {
+  function parseOdds(o, home, away, league) {
     if (!o) return null;
     const out = { provider: o.provider && o.provider.name };
     out.homeML = num(o.homeTeamOdds && o.homeTeamOdds.moneyLine) ?? num(o.moneyline?.home?.close?.odds) ?? num(o.moneyline?.home?.open?.odds);
@@ -52,6 +52,8 @@
       else if (m[1] === away.abbr) out.spread = -v;
     }
     if (out.spread == null && num(o.spread) != null) out.spread = num(o.spread);
+    // hockey/soccer "details" carry a moneyline, not a spread; also reject anything absurd
+    if (out.spread != null && (LEAGUES[league].sigma < 5 ? Math.abs(out.spread) > 3 : Math.abs(out.spread) > 70)) out.spread = null;
     const hs = num(o.homeTeamOdds?.spreadOdds) ?? num(o.pointSpread?.home?.close?.odds);
     const as = num(o.awayTeamOdds?.spreadOdds) ?? num(o.pointSpread?.away?.close?.odds);
     if (hs != null && as != null) out.spreadPrice = { home: hs, away: as };
@@ -81,7 +83,7 @@
     return {
       id: ev.id, league, date: ev.date, neutral: !!c.neutralSite,
       state: st.type.state, detail: st.type.shortDetail, period: st.period, clock: st.clock, displayClock: st.displayClock,
-      home, away, odds: parseOdds(c.odds && c.odds[0], home, away),
+      home, away, odds: parseOdds(c.odds && c.odds[0], home, away, league),
       broadcast: (c.broadcasts && c.broadcasts[0] && c.broadcasts[0].names || [])[0],
     };
   }

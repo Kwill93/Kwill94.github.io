@@ -89,6 +89,8 @@ export function walkForward(games, P, { totals = false } = {}) {
   if (sorted.length < 30) return [];
   const first = new Date(sorted[0].date).getTime(), last = new Date(sorted.at(-1).date).getTime();
   const preds = [];
+  // running bias corrections learned only from weeks already predicted
+  let bm = 0, bmn = 0, bt = 0, btn = 0;
   for (let t = first + (P.warmupDays || 21) * DAY; t <= last; t += 7 * DAY) {
     const train = sorted.filter((g) => new Date(g.date) < t);
     const test = sorted.filter((g) => { const d = new Date(g.date).getTime(); return d >= t && d < t + 7 * DAY; });
@@ -98,16 +100,26 @@ export function walkForward(games, P, { totals = false } = {}) {
     const r = fitMargin(train, ids, idx, P, t, pr);
     const pts = totals ? fitPoints(train, ids, idx, P, t, pr) : null;
     const lowTier = P.lowTierPrior || 0;
+    const biasM = bmn >= 30 ? bm / bmn : 0, biasT = btn >= 30 ? bt / btn : 0;
+    const weekPreds = [];
     for (const g of test) {
       const h = idx.get(g.home.id), a = idx.get(g.away.id);
       // unseen team: lower-division prior in college, average otherwise
       const rh = h == null ? lowTier : r[h], ra = a == null ? lowTier : r[a];
-      const p = { id: g.id, date: g.date, pred: rh - ra + (g.neutral ? 0 : P.hfa), actual: g.home.score - g.away.score,
+      const raw = rh - ra + (g.neutral ? 0 : P.hfa);
+      const p = { id: g.id, date: g.date, raw, pred: raw + biasM, actual: g.home.score - g.away.score,
         actualTotal: g.home.score + g.away.score, spread: g.line?.spread ?? null, total: g.line?.total ?? null };
-      if (pts && h != null && a != null) p.predTotal = 2 * pts.mu + pts.off[h] - pts.def[a] + pts.off[a] - pts.def[h];
+      if (pts && h != null && a != null) { p.rawTotal = 2 * pts.mu + pts.off[h] - pts.def[a] + pts.off[a] - pts.def[h]; p.predTotal = p.rawTotal + biasT; }
+      weekPreds.push(p);
+    }
+    for (const p of weekPreds) {
       preds.push(p);
+      bm += p.actual - p.raw; bmn++;
+      if (p.rawTotal != null) { bt += p.actualTotal - p.rawTotal; btn++; }
     }
   }
+  preds.bias = bmn ? bm / bmn : 0;
+  preds.totalBias = btn ? bt / btn : 0;
   return preds;
 }
 
@@ -187,7 +199,7 @@ export function buildLeague(games, P0, now = new Date()) {
   const tuned = tune(games, P0);
   const P = { ...P0, halfLife: tuned.halfLife, lambda: tuned.lambda };
   const preds = walkForward(games, P, { totals: !!P.totals });
-  const model = { ...evaluate(preds, P), halfLife: P.halfLife, lambda: P.lambda, tuned: tuned.tuned, hfa: P.hfa };
+  const model = { ...evaluate(preds, P), bias: +(preds.bias || 0).toFixed(2), totalBias: +(preds.totalBias || 0).toFixed(2), halfLife: P.halfLife, lambda: P.lambda, tuned: tuned.tuned, hfa: P.hfa };
 
   const sorted = games.slice().sort((x, y) => new Date(x.date) - new Date(y.date));
   const { ids, idx } = index(sorted);
