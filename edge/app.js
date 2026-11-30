@@ -365,7 +365,8 @@
       adv50: 'half final scores, half EPA', adv100: 'EPA per play + success rate' };
     const eff = k === 'nfl' || k === 'ncaaf' ? 'yards per play + turnovers' : k === 'nba' || k === 'ncaab' ? 'points per possession, pace, 3-point luck' : '';
     const rm = m.variantRmse || {};
-    const cmp = Object.keys(rm).length > 1 ? ` Blind test error: ${Object.entries(rm).map(([v, e]) => `${V[v].split(',')[0]} ±${e.toFixed(1)}`).join(' · ')}.` : '';
+    const SHORT = { scores: 'scores', eff50: 'scores + box score', eff100: 'box score', adv50: 'scores + EPA', adv100: 'EPA' };
+    const cmp = Object.keys(rm).length > 1 ? ` Blind test error (lower is better): ${Object.entries(rm).sort((a, b) => a[1] - b[1]).map(([v, e]) => `${SHORT[v]} ±${e.toFixed(2)}`).join(' · ')}.` : '';
     const src = m.variant && m.variant.startsWith('adv') ? (k === 'nfl' ? ' (nflverse play-by-play)' : ' (CollegeFootballData)') : m.variant !== 'scores' && eff ? ` (${eff})` : '';
     let s = `<b>Ratings built from:</b> ${V[m.variant] || 'final scores'}${src}.${cmp}`;
     if (m.context && m.context.pointsPerEpaPerPlay != null) s += ` Learned: +0.1 EPA/play ≈ ${(m.context.pointsPerEpaPerPlay / 10).toFixed(1)} pts.`;

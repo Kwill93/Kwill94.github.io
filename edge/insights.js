@@ -141,7 +141,9 @@
     }
     // 9c. starting QB change (nflverse projected starters)
     for (const [t, side] of [[H, a.injuries?.home], [A, a.injuries?.away]]) {
-      if (side && side.qbChange) out.push(I('🔁', `QB change: ${side.qbChange.listed} is listed to start for ${t.abbr} instead of ${side.qbChange.usual}. The model docks ${t.abbr} ${f1(side.qbChange.pts)} pts (${side.qbChange.usual}'s EPA value).`, 'down'));
+      if (side && side.qbChange) out.push(I('🔁', `QB change: ${side.qbChange.listed} is listed to start for ${t.abbr} instead of ${side.qbChange.usual}. ` +
+        (side.qbChange.pts >= 0.3 ? `The model docks ${t.abbr} ${f1(side.qbChange.pts)} pts (${side.qbChange.usual}'s EPA value over a replacement QB).`
+          : `${side.qbChange.usual}'s EPA per dropback this season is near replacement level, so the model expects little drop-off.`), side.qbChange.pts >= 0.3 ? 'down' : 'gold'));
     }
     // 9d. weather
     if (a.weather) {
@@ -149,7 +151,8 @@
       if (w.indoor) out.push(I('🏟️', `Indoors${w.venue ? ` (${w.venue})` : ''}: weather isn't a factor.`));
       else if (w.wind != null) {
         const bits = [`${Math.round(w.wind)} mph wind${w.gust ? ` (gusts ${Math.round(w.gust)})` : ''}`, w.temp != null ? `${w.temp}°F` : null, w.precip ? `${w.precip} in. of rain` : null].filter(Boolean);
-        const adj = w.adj ? ` Wind lowers the model total by ${f1(Math.abs(w.adj))} pts (learned: ${w.beta} pts per mph over 10).` : w.wind <= 10 ? ' Calm enough not to affect scoring.' : '';
+        const adj = w.adj ? ` Wind takes ${f1(Math.abs(w.adj))} pts off the model total (learned: ${w.beta} pts per mph over 10)` +
+          (a.weightT < 0.05 ? '. The market already prices wind well here, so the projection stays with the market total.' : '.') : w.wind <= 10 ? ' Calm enough not to affect scoring.' : '';
         out.push(I(w.wind >= 15 ? '🌬️' : w.precip >= 0.1 ? '🌧️' : '🌤️', `Kickoff forecast${w.city ? ` (${w.city})` : ''}: ${bits.join(', ')}.${adj}`, w.wind >= 15 ? 'gold' : ''));
       }
     }
