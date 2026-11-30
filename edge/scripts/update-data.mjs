@@ -17,6 +17,7 @@ import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLeague, etYmd } from './model-lib.mjs';
+import { loadNflverse, loadCfbd, geocode, gameWeather } from './sources.mjs';
 
 const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
@@ -91,7 +92,9 @@ function normEvent(ev) {
   const t = (x) => ({ id: x.team.id, abbr: x.team.abbreviation, name: x.team.displayName, logo: x.team.logo, score: Number(x.score) });
   const h = t(H), a = t(A);
   if (!Number.isFinite(h.score) || !Number.isFinite(a.score)) return null;
-  return { id: ev.id, date: ev.date, neutral: !!c.neutralSite, home: h, away: a, line: parseLine(c.odds?.[0], h, a, LEAGUE_NOSPREAD.has(ev.__lg)) };
+  const v = c.venue || {};
+  return { id: ev.id, date: ev.date, neutral: !!c.neutralSite, home: h, away: a, line: parseLine(c.odds?.[0], h, a, LEAGUE_NOSPREAD.has(ev.__lg)),
+    venue: { id: v.id, name: v.fullName, city: v.address?.city, state: v.address?.state, indoor: v.indoor === true } };
 }
 
 async function fetchResults(key) {
@@ -243,12 +246,96 @@ async function updateInjuries() {
   await writeFile(join(DATA_DIR, 'injuries.json'), JSON.stringify(out));
 }
 
+// ---------- extra sources: nflverse (NFL), CFBD (college football), Open-Meteo (weather) ----------
+let NV = null;   // nflverse records by ESPN id, shared with the game-day file
+async function attachSources(key, games, wxCache, geoCache) {
+  if (key === 'nfl') {
+    try {
+      NV = await loadNflverse(seasonYear());
+      let n = 0;
+      for (const g of games) {
+        const x = NV.get(String(g.id));
+        if (!x) continue;
+        if (x.adv) { g.adv = x.adv; n++; }
+        g.qbStart = x.qb; g.qbStats = x.qbStats;
+        g.wx = { wind: x.wind, temp: x.temp, indoor: x.roof === 'dome' || x.roof === 'closed' };
+      }
+      console.log(`nflverse: EPA for ${n}/${games.length} games`);
+    } catch (e) { console.warn('nflverse failed:', e.message); }
+  }
+  if (key === 'ncaaf') {
+    if (!process.env.CFBD_API_KEY) console.log('CFBD: no CFBD_API_KEY secret; college football uses ESPN box scores only');
+    else try {
+      const m = await loadCfbd(seasonYear(), process.env.CFBD_API_KEY.trim(), games);
+      for (const g of games) { const x = m.get(g.id); if (x) g.adv = x.adv; }
+      console.log(`CFBD: EPA for ${m.size}/${games.length} games`);
+    } catch (e) { console.warn('CFBD failed:', e.message); }
+  }
+  if (key === 'nfl' || key === 'ncaaf') {
+    // game-time weather for outdoor games that don't have it yet (Open-Meteo archive, grouped by venue)
+    const need = new Map();
+    for (const g of games) {
+      const indoor = g.wx ? g.wx.indoor : g.venue?.indoor;
+      if (indoor) { g.wx = { ...(g.wx || {}), indoor: true }; continue; }
+      if (g.wx && g.wx.wind != null) continue;
+      const c = wxCache[g.id];
+      if (c) { g.wx = { ...(g.wx || {}), ...c, indoor: false }; continue; }
+      if (!g.venue?.city) continue;
+      const k = `${g.venue.city}|${g.venue.state}`;
+      if (!need.has(k)) need.set(k, { venue: g.venue, games: [] });
+      need.get(k).games.push(g);
+    }
+    let fetched = 0;
+    for (const { venue, games: gs } of need.values()) {
+      const coords = await geocode(venue, geoCache);
+      const res = await gameWeather(coords, gs);
+      for (const g of gs) if (res[g.id]) { wxCache[g.id] = res[g.id]; g.wx = { ...(g.wx || {}), ...res[g.id], indoor: false }; fetched++; }
+    }
+    const withWind = games.filter((g) => g.wx && g.wx.wind != null && !g.wx.indoor).length;
+    console.log(`weather ${key}: ${fetched} games fetched from Open-Meteo (${need.size} venues), ${withWind} outdoor games with wind, ${games.filter((g) => g.wx?.indoor).length} indoor`);
+  }
+}
+
+/** Upcoming football games: kickoff forecasts + nflverse projected starting QBs -> edge/data/gameday.json */
+async function updateGameday(geoCache) {
+  const out = { updated: new Date().toISOString(), weather: {}, starters: {} };
+  for (const key of ['nfl', 'ncaaf']) {
+    const L = LEAGUES[key];
+    try {
+      const { json } = await getJSON(`${ESPN}${L.path}/scoreboard?limit=300${L.groups ? `&groups=${L.groups}` : ''}`);
+      const up = [];
+      for (const ev of json.events || []) {
+        const c = ev.competitions?.[0];
+        if (!c || c.status?.type?.state !== 'pre') continue;
+        if (new Date(ev.date) - Date.now() > 8 * 864e5) continue;
+        const v = c.venue || {}, nv = key === 'nfl' && NV ? NV.get(String(ev.id)) : null;
+        if (nv) out.starters[ev.id] = { h: nv.qb.h.n, a: nv.qb.a.n };
+        const indoor = nv ? nv.roof === 'dome' || nv.roof === 'closed' : v.indoor === true;
+        if (indoor) { out.weather[ev.id] = { indoor: true, venue: v.fullName }; continue; }
+        up.push({ id: ev.id, date: ev.date, venue: { city: v.address?.city, state: v.address?.state, name: v.fullName } });
+      }
+      const byVenue = new Map();
+      for (const g of up) { const k = `${g.venue.city}|${g.venue.state}`; if (!byVenue.has(k)) byVenue.set(k, []); byVenue.get(k).push(g); }
+      let n = 0;
+      for (const gs of byVenue.values()) {
+        const coords = await geocode(gs[0].venue, geoCache);
+        const res = await gameWeather(coords, gs);
+        for (const g of gs) if (res[g.id]) { out.weather[g.id] = { ...res[g.id], indoor: false, venue: g.venue.name, city: g.venue.city }; n++; }
+      }
+      console.log(`gameday ${key}: forecasts for ${n} outdoor games, ${Object.keys(out.starters).length} projected QB matchups`);
+    } catch (e) { console.warn(`gameday ${key} failed: ${e.message}`); }
+  }
+  await writeFile(join(DATA_DIR, 'gameday.json'), JSON.stringify(out));
+}
+
 async function updateRatings() {
   const cachePath = join(DATA_DIR, 'lines-cache.json');
   const cache = await readJSON(cachePath, {});
   await mkdir(CACHE_DIR, { recursive: true });
   const boxPath = join(CACHE_DIR, 'box-cache.json');
   const boxCache = await readJSON(boxPath, {});
+  const wxPath = join(CACHE_DIR, 'weather-cache.json'), geoPath = join(CACHE_DIR, 'geo-cache.json');
+  const wxCache = await readJSON(wxPath, {}), geoCache = await readJSON(geoPath, {});
   const out = { updated: new Date().toISOString(), season: seasonYear(), leagues: {} };
   const prev = await readJSON(join(DATA_DIR, 'ratings.json'), { leagues: {} });
   for (const key of Object.keys(LEAGUES)) {
@@ -258,6 +345,7 @@ async function updateRatings() {
       if (!games.length) { console.log(`ratings ${key}: no games this season yet`); continue; }
       const br = await attachBox(key, games, boxCache, cache);
       if (br) console.log(`box ${key}: fetched ${br.fetched}, ${br.withBox}/${games.length} games have box scores, ${br.remaining} still to fetch`);
+      await attachSources(key, games, wxCache, geoCache);
       const lr = await attachLines(key, games, cache);
       console.log(`lines ${key}: looked up ${lr.fetched}, found ${lr.found}, ${lr.remaining} still to fetch`);
       const L = buildLeague(games, LEAGUES[key]);
@@ -266,6 +354,7 @@ async function updateRatings() {
       console.log(`ratings ${key}: ${games.length} games (${games.filter((g) => g.line).length} with lines), ${Object.keys(L.teams).length} teams, ` +
         `backtest n=${m.n} SU ${m.su ? m.su.w + '/' + m.su.n : '-'} MAE ${m.mae} ATS ${m.ats ? `${m.ats.w}-${m.ats.l}-${m.ats.p}` : '-'} ` +
         `O/U ${m.ou ? `${m.ou.w}-${m.ou.l}-${m.ou.p}` : '-'} w=${m.weight ?? '-'} hl=${m.halfLife} λ=${m.lambda} (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+      console.log(`model ${key}: variant=${m.variant} ${JSON.stringify(m.variantRmse)} absence=${JSON.stringify(m.absence)} wind=${JSON.stringify(m.wind)} ctx=${JSON.stringify(m.context)} strongATS=${m.atsStrong ? m.atsStrong.w + '-' + m.atsStrong.l : '-'}`);
     } catch (e) {
       console.warn(`ratings ${key} failed: ${e.message}`);
       if (prev.leagues[key]) out.leagues[key] = prev.leagues[key]; // keep last good
@@ -273,6 +362,9 @@ async function updateRatings() {
   }
   await writeFile(cachePath, JSON.stringify(cache));
   await writeFile(boxPath, JSON.stringify(boxCache));
+  await writeFile(wxPath, JSON.stringify(wxCache));
+  await updateGameday(geoCache).catch((e) => console.warn('gameday:', e.message));
+  await writeFile(geoPath, JSON.stringify(geoCache));
   if (!Object.values(out.leagues).some((l) => l.games)) { console.warn('No results fetched; keeping existing ratings.json'); return; }
   await writeFile(join(DATA_DIR, 'ratings.json'), JSON.stringify(out));
 }
