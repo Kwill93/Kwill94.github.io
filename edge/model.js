@@ -110,8 +110,14 @@
    *   { title, ml: [awayAm, homeAm], sp: [awayPt, awayAm, homePt, homeAm], tot: [overPt, overAm, underPt, underAm] }
    */
   function analyze(game, ext = {}) {
-    const L = LEAGUES[game.league];
-    const out = { league: L, picks: [], best: null, tags: [], source: 'records' };
+    // Backtested error sizes (and the learned model weight) override the defaults when available.
+    const MM = (ext.ratings && ext.ratings.model) || {};
+    const L0 = LEAGUES[game.league];
+    const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+    const L = { ...L0,
+      sigma: MM.sigma && MM.n >= 60 ? clamp(MM.sigma, 0.8 * L0.sigma, 1.3 * L0.sigma) : L0.sigma,
+      sigmaT: L0.sigma < 5 ? null : MM.sigmaT && MM.n >= 60 ? MM.sigmaT : L0.sigmaT };
+    const out = { league: L, picks: [], best: null, tags: [], source: 'records', sigma: L.sigma };
 
     // 1. team strength -> model margin (home perspective)
     const R = ext.ratings && ext.ratings.teams;
@@ -122,8 +128,9 @@
       out.source = 'ratings';
       out.ratings = { home: rh, away: ra };
       out.rest = restAdj(game, L, rh, ra);
-      modelMargin = rh.rating - ra.rating + hfa + out.rest.home - out.rest.away;
-      if (ext.ratings.mu && L.sigmaT) modelTotal = 2 * ext.ratings.mu + rh.off - ra.def + ra.off - rh.def;
+      const ok = MM.n >= 60;
+      modelMargin = rh.rating - ra.rating + hfa + out.rest.home - out.rest.away + (ok ? MM.bias || 0 : 0);
+      if (ext.ratings.mu && L.sigmaT && rh.off != null) modelTotal = 2 * ext.ratings.mu + rh.off - ra.def + ra.off - rh.def + (ok ? MM.totalBias || 0 : 0);
     } else {
       const wh = shrunkWinPct(game.home.record, L.k, L.soccer);
       const wa = shrunkWinPct(game.away.record, L.k, L.soccer);
@@ -147,7 +154,7 @@
     if (out.pHomeMarket == null && out.mktSpread != null) out.pHomeMarket = normCdf(-out.mktSpread / L.sigma);
 
     // 3. blend model with market
-    const w = out.source === 'ratings' ? 0.4 : 0.35;
+    const w = out.source === 'ratings' ? (MM.weight != null && MM.lines >= 40 ? MM.weight : 0.4) : 0.35;
     out.modelWeight = w;
     out.pHome = out.pHomeMarket != null ? (1 - w) * out.pHomeMarket + w * out.pHomeModel : out.pHomeModel;
     // Spreads are blended in points (market spread vs. model margin) so lopsided games
@@ -157,13 +164,13 @@
     out.projTotal = modelTotal != null ? (out.mktTotal != null ? (1 - w) * out.mktTotal + w * modelTotal : modelTotal) : out.mktTotal;
 
     // tags
-    if (out.rest) out.rest.notes.forEach((n) => out.tags.push({ cls: n.pts < 0 ? 'hot' : 'good', t: `${n.team} ${n.note}` }));
     if (out.pHomeMarket != null) {
       const diff = out.pHomeModel - out.pHomeMarket;
       if (Math.abs(diff) > 0.12) out.tags.push({ cls: 'hot', t: `Model disagrees: ${diff > 0 ? game.home.abbr : game.away.abbr} +${pct(Math.abs(diff))}` });
     }
 
-    if (game.state !== 'pre') { out.live = livePace(game, L); return out; }
+    if (game.state === 'in') { out.live = livePace(game, L, out); return out; }
+    if (game.state === 'post') return out;
 
     // 4. price every offer at every book, keep the best per bet
     const lowScoring = L.sigma < 5;
@@ -231,7 +238,7 @@
     return { type, side, team, prob, am, line, ev, units: Math.max(units, 0.5), stars, label, book, breakeven: amToProb(am) };
   }
 
-  function livePace(game, L) {
+  function livePace(game, L, a) {
     const p = game.period || 0;
     const total = (game.home.score || 0) + (game.away.score || 0);
     let frac = null;
@@ -248,6 +255,12 @@
       frac = (p - 0.5) / 9;
     }
     const out = { total, frac };
+    // live win probability: current lead + the pregame projection over the time left
+    if (frac != null && frac > 0 && frac < 1 && a) {
+      const lead = (game.home.score || 0) - (game.away.score || 0), rem = 1 - frac;
+      out.projFinal = lead + a.projMargin * rem;
+      out.winProb = normCdf(out.projFinal / (L.sigma * Math.sqrt(rem)));
+    }
     if (frac && frac >= 0.12 && frac < 1) {
       // regress pace toward the pregame total early in the game
       const raw = total / frac;

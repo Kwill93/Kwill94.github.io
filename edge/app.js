@@ -36,7 +36,7 @@
     return isNaN(n) ? null : n;
   };
 
-  function parseOdds(o, home, away) {
+  function parseOdds(o, home, away, league) {
     if (!o) return null;
     const out = { provider: o.provider && o.provider.name };
     out.homeML = num(o.homeTeamOdds && o.homeTeamOdds.moneyLine) ?? num(o.moneyline?.home?.close?.odds) ?? num(o.moneyline?.home?.open?.odds);
@@ -52,6 +52,8 @@
       else if (m[1] === away.abbr) out.spread = -v;
     }
     if (out.spread == null && num(o.spread) != null) out.spread = num(o.spread);
+    // hockey/soccer "details" carry a moneyline, not a spread; also reject anything absurd
+    if (out.spread != null && (LEAGUES[league].sigma < 5 ? Math.abs(out.spread) > 3 : Math.abs(out.spread) > 70)) out.spread = null;
     const hs = num(o.homeTeamOdds?.spreadOdds) ?? num(o.pointSpread?.home?.close?.odds);
     const as = num(o.awayTeamOdds?.spreadOdds) ?? num(o.pointSpread?.away?.close?.odds);
     if (hs != null && as != null) out.spreadPrice = { home: hs, away: as };
@@ -65,6 +67,7 @@
     return {
       id: c.team.id, abbr: c.team.abbreviation, name: c.team.displayName, short: c.team.shortDisplayName || c.team.name,
       logo: c.team.logo, score: parseInt(c.score, 10) || 0, record: M.parseRecord(rt), recordText: rt || '',
+      homeRec: (recs.find((r) => r.type === 'home') || {}).summary, awayRec: (recs.find((r) => r.type === 'road' || r.type === 'away') || {}).summary,
       winner: c.winner,
     };
   }
@@ -80,7 +83,7 @@
     return {
       id: ev.id, league, date: ev.date, neutral: !!c.neutralSite,
       state: st.type.state, detail: st.type.shortDetail, period: st.period, clock: st.clock, displayClock: st.displayClock,
-      home, away, odds: parseOdds(c.odds && c.odds[0], home, away),
+      home, away, odds: parseOdds(c.odds && c.odds[0], home, away, league),
       broadcast: (c.broadcasts && c.broadcasts[0] && c.broadcasts[0].names || [])[0],
     };
   }
@@ -156,6 +159,7 @@
     }
     state.games.forEach((g) => {
       const ext = state.demo ? {} : { ratings: state.ratings && state.ratings.leagues[g.league], books: matchBooks(g) };
+      g.postRatings = !!(state.ratings && g.state === 'post' && new Date(state.ratings.updated) > new Date(g.date));
       g.a = M.analyze(g, ext); trackOpeningLine(g);
     });
     await gradeTracker();
@@ -270,8 +274,6 @@
       <div class="line-box"><div class="k">${nb ? 'Best ML' : 'Moneyline'}</div><div class="v">${mlA != null ? M.fmtAm(mlA) + ' / ' + M.fmtAm(mlH) : '—'}</div></div>
       <div class="line-box"><div class="k">Total${nb ? ' (cons.)' : ''}</div><div class="v">${half(a.mktTotal) ?? '—'}</div>${g.move ? mvSpan(g.move.total) : ''}</div>
     </div>`;
-    const proj = a.source === 'ratings'
-      ? `<div class="proj small muted">Projection (ratings + market): <b>${esc((a.projMargin >= 0 ? g.home : g.away).abbr)} by ${Math.abs(a.projMargin).toFixed(1)}</b>${a.projTotal != null && a.modelTotal != null ? ` · total <b>${a.projTotal.toFixed(1)}</b>` : ''}</div>` : '';
 
     let verdict = '';
     if (g.state === 'pre') {
@@ -283,26 +285,21 @@
           <div class="why">${b.book && nb ? `Best price at <b>${esc(b.book)}</b> · ` : ''}${M.pct(b.prob, 1)} to hit vs ${M.pct(b.breakeven, 1)} breakeven · EV <b class="up">+${M.pct(b.ev, 1)}</b></div>
           <div class="stars">${stars(b.stars)}</div></div>
           <button class="btn small track ${tracked ? 'tracked' : ''}" data-id="${esc(g.id)}">${tracked ? '✓ Tracked' : '+ Track'}</button></div>`;
-      } else if (!g.odds && !nb) {
-        verdict = `<div class="nopick">No odds posted yet. Model lean: ${pH >= 0.5 ? esc(g.home.abbr) : esc(g.away.abbr)} ${M.pct(Math.max(pH, 1 - pH))}</div>`;
-      } else {
-        const w = a.projMargin >= 0 ? g.home : g.away;
-        verdict = `<div class="nopick">No edge. The line looks fair. Projected: ${esc(w.abbr)} by ${Math.abs(a.projMargin).toFixed(1)}.</div>`;
+      } else if (!a.suspect) {
+        verdict = `<div class="lean"><span class="lbl">LEAN</span> ${esc(EdgeInsights.lean(g, a))}<div class="muted small">Edge too small to beat the vig. Information only, not a bet.</div></div>`;
       }
-    } else if (g.state === 'in' && a.live) {
-      const L = a.live;
-      const bits = [];
-      if (L.pace) bits.push(`Pace: <b>${L.pace.toFixed(1)}</b>${o.total ? ` vs O/U ${o.total}` : ''}${L.lean ? ` → <b class="up">Live lean ${L.lean}</b>` : ''}`);
-      if (L.favTrailing) bits.push(`Pregame favorite ${esc(L.favTrailing.team.abbr)} trails by ${L.favTrailing.by}. Its live price is likely better than pregame`);
-      verdict = `<div class="nopick">${bits.join('<br>') || 'Tracking live…'}</div>`;
     }
+    const ins = EdgeInsights.build(g, a);
+    const li = (x) => `<li class="${x.tone}"><span class="ic">${x.icon}</span><span>${esc(x.t)}</span></li>`;
+    const insights = `<div class="ins-wrap"><div class="ins-h">INSIGHTS</div><ul class="insights">${ins.slice(0, 4).map(li).join('')}</ul>` +
+      (ins.length > 4 ? `<details class="more"><summary>${ins.length - 4} more insight${ins.length > 5 ? 's' : ''}</summary><ul class="insights">${ins.slice(4).map(li).join('')}</ul></details>` : '') + '</div>';
 
     const tags = (a.tags || []).map((t) => `<span class="tag ${t.cls}">${esc(t.t)}</span>`).join('');
     const top = `<div class="gc-top"><span><span class="lgtag">${lgName(g.league)}</span>${g.broadcast ? ' · ' + esc(g.broadcast) : ''}</span>
       <span class="${g.state === 'in' ? 'live' : ''}">${g.state === 'in' ? '● ' : ''}${esc(statusText(g))}</span></div>`;
     const bar = `<div class="prob-bar" title="Blended win probability"><div class="a" style="width:${(1 - pH) * 100}%"></div><div class="h" style="width:${pH * 100}%"></div></div>`;
     return `<div class="card game-card ${a.best && g.state === 'pre' ? 'has-pick' : ''}">${top}
-      ${teamRow(g.away, 1 - pH, g)}${teamRow(g.home, pH, g)}${bar}${lines}${proj}${verdict}
+      ${teamRow(g.away, 1 - pH, g)}${teamRow(g.home, pH, g)}${bar}${lines}${verdict}${insights}
       ${tags ? `<div class="tags">${tags}</div>` : ''}${nb ? compareTable(g) : ''}</div>`;
   }
 
@@ -332,6 +329,33 @@
       <thead><tr><th>Book</th>${cols.map(([h]) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>
       ${books.map((b, i) => `<tr><td>${esc(b.title)}</td>${cols.map(([, f, kind], c) => cell(f(b), kind, bestIdx[c] === i)).join('')}</tr>`).join('')}
       </tbody></table></div></details>`;
+  }
+
+  // ---------- model record (walk-forward backtest) ----------
+  function renderModel() {
+    const R = state.ratings && state.ratings.leagues;
+    const keys = R ? Object.keys(LEAGUES).filter((k) => R[k] && R[k].model && R[k].model.n) : [];
+    if (!keys.length) { $('modelCards').innerHTML = '<div class="empty">The backtest appears after the data workflow runs.</div>'; return; }
+    const pctOf = (w, n) => (n ? M.pct(w / n, 1) : '—');
+    const recTxt = (r) => (r ? `${r.w}-${r.l}${r.p ? '-' + r.p : ''} <span class="muted">(${pctOf(r.w, r.w + r.l)})</span>` : '<span class="muted">no lines</span>');
+    $('modelCards').innerHTML = keys.map((k) => {
+      const m = R[k].model;
+      const cal = (m.calibration || []).map((c) => `<div class="cal-row"><span>${c.range}</span>
+        <div class="cal-bar"><div class="cal-p" style="width:${c.predicted * 100}%"></div><div class="cal-a" style="left:${c.actual * 100}%"></div></div>
+        <span>${M.pct(c.actual)} <span class="muted">n=${c.n}</span></span></div>`).join('');
+      const mae = m.marketMae ? `${m.mae.toFixed(1)} <span class="muted">vs market ${m.marketMae.toFixed(1)}</span>` : m.mae.toFixed(1);
+      return `<div class="card model-card"><h3>${lgName(k)} <span class="muted small">${m.n} games predicted blind</span></h3>
+        <div class="mstats">
+          <div class="stat"><div class="k">Winners picked</div><div class="v">${pctOf(m.su.w, m.su.n)}</div><div class="muted small">${m.su.w}/${m.su.n}</div></div>
+          <div class="stat"><div class="k">Avg miss (margin)</div><div class="v small-v">${mae}</div></div>
+          <div class="stat"><div class="k">Vs spread</div><div class="v small-v">${recTxt(m.ats)}</div></div>
+          <div class="stat"><div class="k">Strong edges ATS</div><div class="v small-v">${recTxt(m.atsStrong)}</div></div>
+          <div class="stat"><div class="k">Over/Under</div><div class="v small-v">${recTxt(m.ou)}</div></div>
+          <div class="stat"><div class="k">Model weight</div><div class="v">${Math.round((m.weight ?? 0.4) * 100)}%</div><div class="muted small">${m.weight != null ? 'learned from data' : 'default'}</div></div>
+        </div>
+        ${cal ? `<div class="cal"><div class="muted small">Calibration: when the model gave the favorite this chance (bar), how often it won (marker)</div>${cal}</div>` : ''}
+        <div class="muted small">Settings ${m.tuned ? 'tuned by backtest' : 'default'}: recency half-life ${Math.round(m.halfLife)} days, shrinkage ${m.lambda} games, typical miss ±${m.sigma.toFixed(1)}.</div></div>`;
+    }).join('');
   }
 
   // ---------- power ratings ----------
@@ -525,7 +549,7 @@
       od.textContent = `${nbooks} books · odds ${mins < 60 ? mins + 'm' : Math.round(mins / 60) + 'h'} old`;
       od.classList.remove('hidden');
     } else od.classList.add('hidden');
-    renderTickers(); renderChips(); renderBoard(); renderLive(); renderNews(); renderTracker(); renderRatings();
+    renderTickers(); renderChips(); renderBoard(); renderLive(); renderNews(); renderTracker(); renderRatings(); renderModel();
   }
 
   document.addEventListener('click', (e) => {

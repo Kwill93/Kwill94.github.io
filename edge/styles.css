@@ -202,3 +202,29 @@ td .pr { color: var(--muted); }
 td.tm { display: flex; align-items: center; gap: 8px; }
 td.tm img { width: 20px; height: 20px; object-fit: contain; }
 .btn.track { white-space: nowrap; flex: none; }
+
+/* insights + lean + model record */
+.insights { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.insights li { display: flex; gap: 8px; font-size: 13px; line-height: 1.4; color: #c9d4e2; }
+.insights li .ic { flex: none; width: 18px; text-align: center; }
+.insights li.up span:last-child { color: #b8f5d6; }
+.insights li.down span:last-child { color: #ffc2c8; }
+.insights li.gold span:last-child { color: #ffe3a3; }
+.lean { border-radius: 10px; padding: 9px 12px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13.5px; font-weight: 600; }
+.lean .lbl { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: var(--blue); margin-right: 6px; }
+.model-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
+.model-card { display: flex; flex-direction: column; gap: 12px; }
+.model-card h3 { display: flex; justify-content: space-between; align-items: baseline; }
+.mstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mstats .stat { padding: 10px; }
+.mstats .v { font-size: 20px; }
+.mstats .small-v { font-size: 14px; }
+.cal { display: flex; flex-direction: column; gap: 5px; }
+.cal-row { display: grid; grid-template-columns: 70px 1fr 90px; gap: 8px; align-items: center; font-size: 12px; }
+.cal-bar { position: relative; height: 10px; background: var(--panel-2); border-radius: 99px; }
+.cal-p { height: 100%; background: rgba(77,163,255,.45); border-radius: 99px; }
+.cal-a { position: absolute; top: -3px; width: 3px; height: 16px; background: var(--green); border-radius: 2px; }
+@media (max-width: 640px) { .model-grid { grid-template-columns: 1fr; } .mstats { grid-template-columns: repeat(2, 1fr); } }
+.ins-wrap { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.ins-h { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; color: var(--muted); }
+details.more summary { cursor: pointer; font-size: 12.5px; color: var(--blue); margin: 2px 0 6px; }
