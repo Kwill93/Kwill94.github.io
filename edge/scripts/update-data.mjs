@@ -302,9 +302,11 @@ async function updateGameday(geoCache) {
   for (const key of ['nfl', 'ncaaf']) {
     const L = LEAGUES[key];
     try {
-      const { json } = await getJSON(`${ESPN}${L.path}/scoreboard?limit=300${L.groups ? `&groups=${L.groups}` : ''}`);
+      const days = Array.from({ length: 8 }, (_, i) => new Date(Date.now() + i * 864e5).toISOString().slice(0, 10).replace(/-/g, ''));
+      const pages = await pool(days, 4, async (d) => { try { return (await getJSON(`${ESPN}${L.path}/scoreboard?dates=${d}&limit=300${L.groups ? `&groups=${L.groups}` : ''}`)).json.events || []; } catch { return []; } });
+      const seen = new Set(), events = pages.flat().filter((e) => !seen.has(e.id) && seen.add(e.id));
       const up = [];
-      for (const ev of json.events || []) {
+      for (const ev of events) {
         const c = ev.competitions?.[0];
         if (!c || c.status?.type?.state !== 'pre') continue;
         if (new Date(ev.date) - Date.now() > 8 * 864e5) continue;
@@ -322,7 +324,7 @@ async function updateGameday(geoCache) {
         const res = await gameWeather(coords, gs);
         for (const g of gs) if (res[g.id]) { out.weather[g.id] = { ...res[g.id], indoor: false, venue: g.venue.name, city: g.venue.city }; n++; }
       }
-      console.log(`gameday ${key}: forecasts for ${n} outdoor games, ${Object.keys(out.starters).length} projected QB matchups`);
+      console.log(`gameday ${key}: ${events.length} games in the next 8 days, forecasts for ${n} outdoor games${key === 'nfl' ? `, ${Object.keys(out.starters).length} projected QB matchups` : ''}`);
     } catch (e) { console.warn(`gameday ${key} failed: ${e.message}`); }
   }
   await writeFile(join(DATA_DIR, 'gameday.json'), JSON.stringify(out));

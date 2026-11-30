@@ -400,8 +400,8 @@ function learnWind(preds) {
   let num = 0, den = 0;
   for (const p of rows) { const x = Math.max(0, p.wind - 10); num += (p.actualTotal - p.predTotal) * x; den += x * x; }
   const windy = rows.filter((p) => p.wind > 10);
-  const k = 10 * (windy.length ? avg(windy.map((p) => (p.wind - 10) ** 2)) : 25);
-  return { beta: +Math.min(0.2, Math.max(-1, (num + k * prior) / (den + k))).toFixed(3), games: rows.length, windy: windy.length };
+  const k = 30 * (windy.length ? avg(windy.map((p) => (p.wind - 10) ** 2)) : 25);   // prior worth ~30 windy games
+  return { beta: +Math.min(0.1, Math.max(-0.6, (num + k * prior) / (den + k))).toFixed(3), games: rows.length, windy: windy.length };
 }
 
 /** Full-season fit + every per-team stat the site turns into insights. */

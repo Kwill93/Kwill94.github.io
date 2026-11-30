@@ -118,10 +118,12 @@
    * Points lost to injuries per side. Only players still in the rotation count (they played in one of
    * the team's last 3 games); longer absences are already baked into the ratings.
    */
-  function injuryAdj(game, rh, ra, inj, league) {
-    const side = (team, rt) => {
+  function injuryAdj(game, rh, ra, inj, league, starters) {
+    const side = (team, rt, listed) => {
       const list = (inj && inj[team.id]) || [];
       const res = { lost: 0, list: [], feed: !!inj };
+      // nflverse lists a different starting QB than the one the ratings were built with
+      if (rt.qb && listed && listed !== rt.qb.n) res.qbChange = { usual: rt.qb.n, listed, pts: rt.qb.pts };
       for (const i of list) {
         const p = missProb(i.st, league);
         if (!p) continue;   // cleared to play
@@ -136,10 +138,14 @@
         res.lost += pts;
         res.list.push({ n: i.n, pos: i.pos, st: i.st, c: i.c, p, pts: +pts.toFixed(2), note });
       }
+      if (res.qbChange) {   // the starter change replaces (not adds to) any injury-report discount for the same QB
+        const qbInj = res.list.find((x) => x.note === 'starting QB');
+        res.lost = res.lost - (qbInj ? qbInj.pts : 0) + res.qbChange.pts;
+      }
       res.list.sort((a, b) => b.pts - a.pts || (b.note ? 1 : 0) - (a.note ? 1 : 0));
       return res;
     };
-    return { home: side(game.home, rh), away: side(game.away, ra) };
+    return { home: side(game.home, rh, starters && starters.h), away: side(game.away, ra, starters && starters.a) };
   }
 
   /**
@@ -171,7 +177,7 @@
       const PM = ext.ratings.pace && ext.ratings.pace.mu;
       const pf = PM && rh.pace != null && ra.pace != null ? (PM + rh.pace + ra.pace) / PM : 1;
       out.pace = PM && rh.pace != null ? { poss: PM * pf, avg: PM } : null;
-      out.injuries = injuryAdj(game, rh, ra, ext.injuries, game.league);
+      out.injuries = injuryAdj(game, rh, ra, ext.injuries, game.league, ext.gameday && ext.gameday.starters && ext.gameday.starters[game.id]);
       out.league3 = MM.context && MM.context.threePct;
       const parts = {
         ratings: (rh.rating - ra.rating) * (MM.marginPace ? pf : 1),
@@ -184,6 +190,15 @@
       modelMargin = parts.ratings + parts.home + parts.rest + parts.injuries + parts.bias;
       if (ext.ratings.mu && L.sigmaT && rh.off != null) {
         modelTotal = (2 * ext.ratings.mu + rh.off - ra.def + ra.off - rh.def) * (MM.totalsPace ? pf : 1) + (ok ? MM.totalBias || 0 : 0);
+      }
+      // kickoff weather (Open-Meteo): wind lowers totals by a learned amount per mph over 10
+      const wx = ext.gameday && ext.gameday.weather && ext.gameday.weather[game.id];
+      if (wx) {
+        out.weather = { ...wx, adj: 0, beta: MM.wind ? MM.wind.beta : null };
+        if (!wx.indoor && wx.wind != null && MM.wind && modelTotal != null) {
+          out.weather.adj = MM.wind.beta * Math.max(0, wx.wind - 10);
+          modelTotal += out.weather.adj;
+        }
       }
     } else {
       const wh = shrunkWinPct(game.home.record, L.k, L.soccer);

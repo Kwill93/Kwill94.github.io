@@ -107,8 +107,8 @@
   // ---------- site data files (written by the GitHub Action) ----------
   async function loadSiteData() {
     const get = (f) => fetch(`data/${f}?t=${Math.floor(Date.now() / 60000)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [ratings, odds, injuries] = await Promise.all([get('ratings.json'), get('odds.json'), get('injuries.json')]);
-    state.ratings = ratings; state.odds = odds; state.injuries = injuries;
+    const [ratings, odds, injuries, gameday] = await Promise.all([get('ratings.json'), get('odds.json'), get('injuries.json'), get('gameday.json')]);
+    state.ratings = ratings; state.odds = odds; state.injuries = injuries; state.gameday = gameday;
   }
 
   const normName = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -159,7 +159,7 @@
     }
     state.games.forEach((g) => {
       const ext = state.demo ? {} : { ratings: state.ratings && state.ratings.leagues[g.league], books: matchBooks(g),
-        injuries: state.injuries && state.injuries.leagues && state.injuries.leagues[g.league] };
+        injuries: state.injuries && state.injuries.leagues && state.injuries.leagues[g.league], gameday: state.gameday };
       g.postRatings = !!(state.ratings && g.state === 'post' && new Date(state.ratings.updated) > new Date(g.date));
       g.a = M.analyze(g, ext); trackOpeningLine(g);
     });
@@ -361,14 +361,18 @@
   }
 
   function modelInputs(k, m) {
-    const V = { scores: 'final scores only', eff50: 'half final scores, half efficiency stats', eff100: 'efficiency stats' };
+    const V = { scores: 'final scores only', eff50: 'half final scores, half box-score efficiency', eff100: 'box-score efficiency',
+      adv50: 'half final scores, half EPA', adv100: 'EPA per play + success rate' };
     const eff = k === 'nfl' || k === 'ncaaf' ? 'yards per play + turnovers' : k === 'nba' || k === 'ncaab' ? 'points per possession, pace, 3-point luck' : '';
     const rm = m.variantRmse || {};
     const cmp = Object.keys(rm).length > 1 ? ` Blind test error: ${Object.entries(rm).map(([v, e]) => `${V[v].split(',')[0]} ±${e.toFixed(1)}`).join(' · ')}.` : '';
-    let s = `<b>Ratings built from:</b> ${V[m.variant] || 'final scores'}${m.variant !== 'scores' && eff ? ` (${eff})` : ''}.${cmp}`;
+    const src = m.variant && m.variant.startsWith('adv') ? (k === 'nfl' ? ' (nflverse play-by-play)' : ' (CollegeFootballData)') : m.variant !== 'scores' && eff ? ` (${eff})` : '';
+    let s = `<b>Ratings built from:</b> ${V[m.variant] || 'final scores'}${src}.${cmp}`;
+    if (m.context && m.context.pointsPerEpaPerPlay != null) s += ` Learned: +0.1 EPA/play ≈ ${(m.context.pointsPerEpaPerPlay / 10).toFixed(1)} pts.`;
+    if (m.wind && !m.wind.prior) s += ` <b>Weather:</b> each mph of wind over 10 changes the total by ${m.wind.beta} pts (from ${m.wind.games} outdoor games).`;
     if (m.context && m.context.pointsPerYardPerPlay != null) s += ` Learned: +1 yard/play ≈ ${m.context.pointsPerYardPerPlay} pts, a turnover ≈ ${m.context.pointsPerTurnover} pts.`;
     if (m.totalsPace) s += ' Totals use pace × points per possession.';
-    if (m.absence) s += m.absence.events ? ` <b>Absences:</b> ${k === 'nfl' || k === 'ncaaf' ? `missing starting QB ≈ ${m.absence.beta.toFixed(1)} pts` : `${m.absence.beta.toFixed(2)} pts per point of player value`}, learned from ${m.absence.events} games with regulars out.` : '';
+    if (m.absence) s += m.absence.events ? ` <b>Absences:</b> ${k === 'nfl' || k === 'ncaaf' ? (m.context && m.context.pointsPerEpaPerPlay != null ? `starting QB value = ${m.absence.beta.toFixed(2)} × his EPA above a replacement QB` : `missing starting QB ≈ ${m.absence.beta.toFixed(1)} pts`) : `${m.absence.beta.toFixed(2)} pts per point of player value`}, learned from ${m.absence.events} games with regulars out.` : '';
     return s;
   }
 
