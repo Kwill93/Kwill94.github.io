@@ -68,7 +68,7 @@ window.EVENT = {
   // --- RSVP destination ---------------------------------------------------
   // Paste the Google Apps Script "Web app URL" here (see README.md).
   // While empty, the form runs in preview mode and nothing is saved.
-  rsvpEndpoint: "",
+  rsvpEndpoint: "https://script.google.com/macros/s/AKfycbwmR-2B5-Ja_oEdUK_7YqsQIon1yOVfCH2WxWoEWggm_9EGFKMWBtT54yyaUoMzFGgd/exec",
 
   // Dietary options shown as checkboxes for every guest.
   dietaryOptions: [
