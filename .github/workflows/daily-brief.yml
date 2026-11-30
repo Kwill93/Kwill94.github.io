@@ -34,14 +34,6 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Check Buttondown API docs (temporary)
-        if: ${{ github.ref != 'refs/heads/main' }}
-        continue-on-error: true
-        run: |
-          for u in https://docs.buttondown.com/api-emails-create https://docs.buttondown.com/api-introduction https://docs.buttondown.com/embedding-a-subscription-form; do
-            echo "=== $u"; curl -sL --max-time 20 "$u" | sed -e 's/<[^>]*>/ /g' | tr -s ' \n' | grep -ioE ".{0,160}(about_to_send|Live-Dangerously|Authorization|Token |embed-subscribe|status).{0,160}" | head -12
-          done
-
       - name: Build the brief, log picks, email subscribers
         env:
           BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
