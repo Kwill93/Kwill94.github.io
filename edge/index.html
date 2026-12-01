@@ -62,13 +62,13 @@
     <section class="view active" id="view-board">
       <div class="signup-slot"></div>
       <div class="section-head">
-        <h2>Today's Top Edges</h2>
-        <span class="muted small">Highest expected value across every league, pregame</span>
+        <h2>Picks of the Day</h2>
+        <span class="muted small" id="pickCount"></span>
       </div>
       <div class="top-picks" id="topPicks"></div>
 
       <div class="section-head">
-        <h2>Full Slate</h2>
+        <h2>Full Slate <span class="muted small">click any game for the full breakdown</span></h2>
         <div class="filters">
           <div class="league-chips" id="leagueChips"></div>
           <label class="toggle"><input type="checkbox" id="onlyEdges" /> Only show picks</label>
@@ -79,7 +79,7 @@
           </select>
         </div>
       </div>
-      <div class="games-grid" id="gamesGrid"></div>
+      <div class="slate-list" id="gamesGrid"></div>
     </section>
 
     <!-- LIVE -->
@@ -88,7 +88,7 @@
         <h2>Live Edges</h2>
         <span class="muted small">In-game pace vs. the pregame total, and how the favorite is holding up</span>
       </div>
-      <div class="games-grid" id="liveGrid"></div>
+      <div class="slate-list" id="liveGrid"></div>
     </section>
 
     <!-- POWER RATINGS -->
