@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TickerBoard — Live Stock Tracker</title>
+  <meta name="description" content="Live stock prices, watchlist, intraday charts, portfolio P/L and price alerts." />
+  <meta name="theme-color" content="#0b0f14" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f14'/%3E%3Cpath d='M5 22 12 14 17 18 27 8' stroke='%2322d37f' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ticker" aria-label="Watchlist ticker">
+    <span class="ticker-label">LIVE</span>
+    <div class="ticker-track"><div class="ticker-content" id="tape">Loading…</div></div>
+  </div>
+
+  <header class="site-header">
+    <div class="brand">
+      <span class="logo">↗</span>
+      <div>
+        <h1>TickerBoard</h1>
+        <p class="tagline">Live quotes · Watchlist · Portfolio · Alerts</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span id="marketStatus" class="pill">Market —</span>
+      <span id="feedStatus" class="pill">Connecting…</span>
+      <span id="lastUpdated" class="muted small"></span>
+      <button id="settingsBtn" class="btn btn-ghost" title="Data feed settings">⚙ Feed</button>
+    </div>
+  </header>
+
+  <div id="demoBanner" class="banner hidden">
+    <span><strong>Demo mode:</strong> prices are <em>simulated</em>, not real.
+    Add a free Finnhub API key to get live market data.</span>
+    <button class="btn btn-small" data-open-settings>Add key</button>
+  </div>
+
+  <main class="layout">
+    <section class="panel summary" aria-label="Portfolio summary">
+      <div class="stat"><span class="stat-label">Portfolio value</span><span id="pfValue" class="stat-value">—</span></div>
+      <div class="stat"><span class="stat-label">Day change</span><span id="pfDay" class="stat-value">—</span></div>
+      <div class="stat"><span class="stat-label">Total gain / loss</span><span id="pfTotal" class="stat-value">—</span></div>
+      <div class="stat"><span class="stat-label">Watching</span><span id="pfCount" class="stat-value">—</span></div>
+    </section>
+
+    <section class="panel watch">
+      <div class="panel-head">
+        <h2>Watchlist</h2>
+        <form id="addForm" class="add-form" autocomplete="off">
+          <div class="search-wrap">
+            <input id="addInput" type="text" placeholder="Add symbol (e.g. NVDA)" aria-label="Add symbol" maxlength="24" />
+            <ul id="suggest" class="suggest hidden" role="listbox"></ul>
+          </div>
+          <button class="btn" type="submit">+ Add</button>
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table id="watchTable">
+          <thead>
+            <tr>
+              <th data-sort="sym">Symbol</th>
+              <th data-sort="price" class="num">Price</th>
+              <th data-sort="chg" class="num hide-xs">Change</th>
+              <th data-sort="pct" class="num">% Chg</th>
+              <th class="hide-sm">Day range</th>
+              <th class="hide-sm">Today</th>
+              <th data-sort="value" class="num hide-sm">Position</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="watchBody"></tbody>
+        </table>
+      </div>
+      <p class="muted small foot">Click a row for its chart, holdings and alerts. Click column headers to sort.</p>
+    </section>
+
+    <section class="panel detail" id="detail">
+      <div class="panel-head">
+        <div>
+          <h2 id="dSym">—</h2>
+          <div id="dName" class="muted small"></div>
+        </div>
+        <div class="d-price">
+          <span id="dPrice" class="big">—</span>
+          <span id="dChg" class="small"></span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="chart" height="260" aria-label="Intraday price chart"></canvas>
+        <div id="chartTip" class="chart-tip hidden"></div>
+        <div id="chartEmpty" class="chart-empty muted small hidden">Waiting for price updates to draw today's chart…</div>
+      </div>
+      <div class="kv">
+        <div><span>Open</span><b id="dOpen">—</b></div>
+        <div><span>High</span><b id="dHigh">—</b></div>
+        <div><span>Low</span><b id="dLow">—</b></div>
+        <div><span>Prev close</span><b id="dPrev">—</b></div>
+      </div>
+
+      <div class="sub">
+        <h3>Holding</h3>
+        <form id="holdForm" class="row-form">
+          <label>Shares <input id="hShares" type="number" step="any" min="0" placeholder="0" /></label>
+          <label>Avg cost <input id="hCost" type="number" step="any" min="0" placeholder="0.00" /></label>
+          <button class="btn btn-small" type="submit">Save</button>
+        </form>
+        <div id="hSummary" class="muted small"></div>
+      </div>
+
+      <div class="sub">
+        <h3>Price alerts</h3>
+        <form id="alertForm" class="row-form">
+          <select id="aDir" aria-label="Alert direction">
+            <option value="above">Rises above</option>
+            <option value="below">Falls below</option>
+          </select>
+          <input id="aPrice" type="number" step="any" min="0" placeholder="Price" aria-label="Alert price" required />
+          <button class="btn btn-small" type="submit">Add alert</button>
+        </form>
+        <ul id="alertList" class="alert-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer muted small">
+    Data: <a href="https://finnhub.io" target="_blank" rel="noopener">Finnhub</a> (real-time US trades via WebSocket, quotes via REST).
+    For information only — not investment advice. <a href="../">← Home</a>
+  </footer>
+
+  <dialog id="settings">
+    <form method="dialog" class="settings-form">
+      <h2>Data feed</h2>
+      <p class="muted small">
+        Live data uses a free <a href="https://finnhub.io/register" target="_blank" rel="noopener">Finnhub API key</a>
+        (60 requests/min, real-time US stock trades). The key is stored only in this browser (localStorage) and sent only to finnhub.io.
+      </p>
+      <label>Finnhub API key <input id="keyInput" type="password" autocomplete="off" spellcheck="false" /></label>
+      <div class="settings-actions">
+        <button class="btn btn-ghost" value="demo" id="useDemo">Use demo data</button>
+        <button class="btn btn-ghost" value="cancel">Cancel</button>
+        <button class="btn" value="save" id="saveKey">Save &amp; connect</button>
+      </div>
+      <hr />
+      <label class="check"><input type="checkbox" id="notifyToggle" /> Browser notifications for alerts</label>
+      <button class="btn btn-ghost btn-small" value="reset" id="resetBtn">Reset watchlist to defaults</button>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
