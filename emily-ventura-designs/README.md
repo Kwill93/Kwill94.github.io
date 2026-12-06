@@ -4,8 +4,8 @@ A static three-page site for Emily Ventura Designs (wedding planner + designer).
 
 | Page | File | What's on it |
 |---|---|---|
-| Home | `index.html` | Full-screen hero, brand statement, photo stagger, Meet Emily, services, full-bleed feature, inclusivity promise, recent celebrations, contact block |
-| Portfolio | `portfolio.html` | Editorial scrolling stream of 34 photos with a click-to-enlarge viewer (arrow keys / Esc) |
+| Home | `index.html` | Centered masthead, one big inset hero photo with her tagline, a three-row editorial collage with short captions, Meet Emily, services, inclusivity promise, contact block |
+| Portfolio | `portfolio.html` | All 34 photos in an orderly grid (full-width, pairs and trios with aligned edges); click any photo to see it uncropped (arrow keys / Esc) |
 | Contact | `contact.html` | Email, phone, Instagram, location. No form. |
 
 ## Brand
@@ -18,7 +18,7 @@ A static three-page site for Emily Ventura Designs (wedding planner + designer).
 | Body text (charcoal) | `#3B3335` |
 | Blush panels | `#F6EAEA`, `#F0D9DA`, `#E5B8BD` |
 
-Fonts: **Sauvage** for display (self-hosted from Emily's current site, `assets/fonts/`) and **Raleway** for body (Google Fonts). Confirm that Emily's Sauvage license covers web use on the new host.
+Fonts: **Sauvage** for display (self-hosted from Emily's current site, `assets/fonts/`), **Cormorant Garamond italic** for accent lines, and **Raleway** for body (both Google Fonts). Confirm that Emily's Sauvage license covers web use on the new host.
 
 ## Editing
 
@@ -42,8 +42,8 @@ Her current site only had the tagline and the inclusivity statement. Everything 
 
 - **Home → Meet Emily:** the heading "Bold vision. Calm hands." and all three paragraphs.
 - **Home → services:** the three service names and descriptions ("Full-Service Planning", "Design + Creative Direction", "Celebrations Everywhere"). Swap these for her actual offerings or packages.
-- **Home:** "Every detail considered. Every guest celebrated." and "Let's plan a very good party."
-- **Portfolio intro:** one sentence.
+- **Home:** "Let's plan a very good party." (The collage captions come from the layout reference Emily approved.)
+- **Portfolio intro:** one sentence, plus "Plan yours with Emily".
 - **Contact page:** "Let's talk about your party." plus its paragraph.
 
 These are taken verbatim from her current site and logo: the tagline, the Bloomington line, the inclusivity statement, "Est. 2016", "Iconic Weddings", and her email, phone and Instagram.

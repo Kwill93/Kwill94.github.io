@@ -1,18 +1,6 @@
 // Emily Ventura Designs — small progressive enhancements (site works without JS)
 (function () {
   var body = document.body;
-  var hero = document.querySelector('.hero, .contact-page__img');
-
-  // Corner nav turns cream while it sits over the hero photo
-  function onScroll() {
-    var y = window.scrollY;
-    body.classList.toggle('scrolled', y > 40);
-    if (hero && hero.classList.contains('hero')) {
-      body.classList.toggle('on-photo', y < hero.offsetHeight - 80);
-    }
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
 
   // Reveal-on-scroll
   var els = document.querySelectorAll('.reveal');
@@ -21,33 +9,14 @@
       entries.forEach(function (e) {
         if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
       });
-    }, { rootMargin: '0px 0px -8% 0px' });
+    }, { rootMargin: '0px 0px -6% 0px' });
     els.forEach(function (el) { io.observe(el); });
   } else {
     els.forEach(function (el) { el.classList.add('in'); });
   }
 
-  // Gentle parallax on full-bleed images
-  var bleeds = document.querySelectorAll('.bleed img');
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (bleeds.length && !reduce) {
-    var tick = false;
-    window.addEventListener('scroll', function () {
-      if (tick) return; tick = true;
-      requestAnimationFrame(function () {
-        bleeds.forEach(function (img) {
-          var r = img.parentElement.getBoundingClientRect();
-          var p = (r.top + r.height / 2 - window.innerHeight / 2) / window.innerHeight;
-          p = Math.max(-1, Math.min(1, p));
-          img.style.transform = 'translateY(' + (p * -6) + '%)';
-        });
-        tick = false;
-      });
-    }, { passive: true });
-  }
-
-  // Portfolio lightbox
-  var figs = Array.prototype.slice.call(document.querySelectorAll('.stream figure'));
+  // Portfolio lightbox (shows each photo uncropped)
+  var figs = Array.prototype.slice.call(document.querySelectorAll('.gallery figure'));
   if (!figs.length) return;
   var lb = document.createElement('div');
   lb.className = 'lightbox';
@@ -55,8 +24,8 @@
   lb.setAttribute('aria-modal', 'true');
   lb.setAttribute('aria-label', 'Photo viewer');
   lb.innerHTML = '<img alt=""><button class="lb-close" aria-label="Close">Close</button>' +
-    '<button class="lb-prev" aria-label="Previous photo">&larr;</button>' +
-    '<button class="lb-next" aria-label="Next photo">&rarr;</button><span class="lb-count label"></span>';
+    '<button class="lb-prev arrow" aria-label="Previous photo">&larr;</button>' +
+    '<button class="lb-next arrow" aria-label="Next photo">&rarr;</button><span class="lb-count label"></span>';
   body.appendChild(lb);
   var big = lb.querySelector('img'), count = lb.querySelector('.lb-count'), i = 0;
 
@@ -72,6 +41,8 @@
 
   figs.forEach(function (f, n) {
     f.tabIndex = 0;
+    f.setAttribute('role', 'button');
+    f.setAttribute('aria-label', 'Enlarge photo ' + (n + 1));
     f.addEventListener('click', function () { open(n); });
     f.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(n); } });
   });
