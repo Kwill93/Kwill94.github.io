@@ -15,8 +15,12 @@ INSTAGRAM = "https://www.instagram.com/emilyventuradesigns/"
 HANDLE = "@emilyventuradesigns"
 NOINDEX = False  # set True for preview copies
 
+IG_SVG = ('<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">'
+          '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/>'
+          '<circle cx="17.4" cy="6.6" r=".9" fill="currentColor" stroke="none"/></svg>')
 
-def head(title, desc, image="w04.webp"):
+
+def head(title, desc, image="w30.webp"):
     robots = '<meta name="robots" content="noindex">\n' if NOINDEX else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -53,6 +57,7 @@ def masthead(current):
   <nav class="right" aria-label="Secondary">
     <a href="index.html#about"{cur('about')}>About</a>
     <a href="contact.html"{cur('contact')}>Contact</a>
+    <a class="ig" href="{INSTAGRAM}" target="_blank" rel="noopener" aria-label="Emily Ventura Designs on Instagram">{IG_SVG}</a>
   </nav>
 </header>
 """
@@ -101,7 +106,7 @@ home += "<body>\n" + masthead("home")
 home += f"""<main>
 <section class="hero" aria-label="Introduction">
   <div class="hero__frame">
-    {img('w04', 'A couple kisses beneath a lush arch of pink and coral flowers', sizes='100vw', eager=True)}
+    {img('w30', 'A glass-domed ballroom set for a wedding reception beneath a cascading floral and crystal chandelier', sizes='100vw', eager=True)}
     <div class="hero__text">
       <h1 class="display">Iconic celebrations, unforgettable moments &amp; very good parties.</h1>
       <p>At home in Bloomington, Indiana. Planning parties everywhere.</p>
