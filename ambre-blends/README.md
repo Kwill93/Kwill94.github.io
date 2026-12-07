@@ -37,5 +37,9 @@ No new subscription is needed. Optional costs only: a premium base theme (~$300�
 
 ## Placeholder / draft copy
 Hero headline, scent-finder questions, ritual-tile captions, newsletter blurb and the "mood" lines on
-each essence are new copy for the client to approve. Testimonials were left out on purpose: drop in real
-ones from the existing Testimonials page (with permission) rather than paraphrasing.
+each essence are new copy for the client to approve.
+
+## Testimonials
+`assets/site.js` → `TESTIMONIALS` / `FEATURED_QUOTE` hold verbatim excerpts (trimmed with …) from the
+client's own Testimonials page, shown as first name + last initial. They appear on the home page
+("In their words") and in the shop drawer when a quote matches the product's scent.

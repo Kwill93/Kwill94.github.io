@@ -99,6 +99,17 @@
     </div>
   </section>
 
+  <section class="voices" id="reviews">
+    <div class="wrap">
+      <div class="head">
+        <div><span class="eyebrow">In their words</span><h2>“What are you <em>wearing</em>?”</h2></div>
+        <a class="link" href="#">Read more customer stories</a>
+      </div>
+      <blockquote class="pull" id="pull"></blockquote>
+      <div class="quotes" id="quotes"></div>
+    </div>
+  </section>
+
   <section class="story" id="story">
     <div class="photo"><img src="https://cdn.shopify.com/s/files/1/1159/2972/files/ambre_12-8140_wall2.jpg?width=2000" alt="The Ambre Blends team"></div>
     <div class="card">
@@ -129,6 +140,14 @@ document.getElementById('essence-grid').innerHTML = Object.entries(AB.SCENTS).ma
     <p>${s.blurb}</p>
     <span class="go">Explore ${name} →</span>
   </a>`).join('');
+
+// Testimonials
+document.getElementById('pull').innerHTML = `<p>${AB.FEATURED_QUOTE.q}</p><cite>${AB.FEATURED_QUOTE.who}</cite>`;
+document.getElementById('quotes').innerHTML = AB.TESTIMONIALS.slice(0, 6).map(t => `
+  <figure class="quote" style="--c:${t.scent ? AB.SCENTS[t.scent].color : 'var(--amber)'}">
+    <blockquote>${t.q}</blockquote>
+    <figcaption><b>${t.who}</b><span><i></i>${t.about}</span></figcaption>
+  </figure>`).join('');
 
 // Ritual tiles
 const tiles = [

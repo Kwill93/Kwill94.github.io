@@ -96,6 +96,7 @@ function open(id) {
   const s = AB.SCENTS[p.scent];
   let vi = p.variants.findIndex(v => /Pump|Large|Full|1 oz|Refillable/.test(v.label)); if (vi < 0) vi = 0;
   const related = cat.filter(x => x.id !== p.id && (p.scent ? x.scent === p.scent : x.category === p.category)).slice(0, 8);
+  const review = AB.TESTIMONIALS.find(t => p.scent && t.scent === p.scent && (p.type !== 'deodorant' || /Deodorant/.test(t.about)));
   const d = document.getElementById('drawer');
   function draw() {
     const v = p.variants[vi];
@@ -110,6 +111,7 @@ function open(id) {
           `<button data-i="${i}" class="${i === vi ? 'on' : ''}">${AB.esc(x.label)}<small>${AB.money(x.price)}</small></button>`).join('')}</div>` : ''}
         <div class="skuline">SKU <code>${AB.esc(v.sku || '—')}</code></div>
         <button class="btn" id="add">Add to bag · ${AB.money(v.price)}</button>
+        ${review ? `<div class="review"><p>“${review.q}”</p><small>${review.who} · customer story</small></div>` : ''}
         ${related.length ? `<div class="also"><h4>${p.scent ? 'More in ' + p.scent : 'You may also like'}</h4><div>
           ${related.map(r => `<a data-id="${r.id}"><img src="${AB.img(r.image, 240)}" alt="">${AB.esc(r.title)}</a>`).join('')}</div></div>` : ''}
       </div>`;

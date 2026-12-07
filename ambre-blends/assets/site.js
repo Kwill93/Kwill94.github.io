@@ -14,6 +14,19 @@
     Unmasque: { color: '#9A5B3A', mood: 'Earthy · warm · smooth', blurb: 'Our original Ambre Essence unified with 13 essential oils: earthy and warm with a sweet, smooth undertone.' },
     Ahnu:     { color: '#6F8A70', mood: 'Fresh · grounding · rain', blurb: 'Fresh and spiritual, like sweet earth after a summer rain shower. Grounds and enlightens at once.' },
   };
+  // Verbatim excerpts from ambreblends.com/pages/testimonials (shortened with …), first name + initial.
+  const TESTIMONIALS = [
+    { q: 'I am not one who enjoys a powerful scent. Ambre blends is so subtle! One of my favorites!', who: 'Natalie S.', scent: 'Ambre', about: 'Ambre Essence' },
+    { q: 'When I get to work, I can hear all the other nurses saying “who smells good”? And it is not an overbearing scent, just a subtle aroma when you walk by them.', who: 'Lisa C.', scent: 'Ambre', about: 'Ambre Oil Essence' },
+    { q: 'If peace smelled like anything it would be Solace. I’m so in love.', who: 'Kristin S.', scent: 'Solace', about: 'Solace Essence' },
+    { q: 'As a guy, I am surprised how many compliments I get while wearing Ambre Blends fragrances! … The fragrance is never overpowering, always just right.', who: 'Tim P.', scent: null, about: 'Oils & Skin Tonic' },
+    { q: 'I bought the sample pack to see which scent I loved the most. They are honestly all so good but my favorite is the Ahnu!', who: 'Heidi R.', scent: 'Ahnu', about: 'Signature Sample Pack' },
+    { q: 'It’s the ONLY natural deodorant that leaves me smelling great the entire day, even after a workout!', who: 'Allison S.', scent: 'Ahnu', about: 'Ahnu Natural Deodorant' },
+    { q: 'Unmasque is like nothing I’ve ever smelled before! … I’ve got all three of my sisters hooked!', who: 'April W.', scent: 'Unmasque', about: 'Unmasque Essence' },
+    { q: 'When I’m feeling “feisty” I go for the Unmasque … I don’t think I’ll ever stop wearing Ambre Blends!', who: 'Courtney M.', scent: 'Unmasque', about: 'Ambre & Unmasque' },
+    { q: 'I had both male and female customers ask me what I was wearing. I told them it’s an all natural scent called Invoke …', who: 'Chelsea W.', scent: 'Invoke', about: 'Invoke Essence' },
+  ];
+  const FEATURED_QUOTE = { q: 'Not a day goes by that I don’t wear my Ambre Oil! AND everyday I bet my husband $1 that I’ll get stopped in the street to be told, “you smell SO GOOD!”', who: 'Rebekah T.' };
   const CATEGORIES = {
     fragrance: 'Fragrance', body: 'Body & Skin', mens: 'For Him', gifts: 'Gifts & Sets', home: 'Home',
   };
@@ -104,5 +117,5 @@
     document.getElementById('footer').outerHTML = footer();
   }
 
-  window.AB = { IMG, SCENTS, CATEGORIES, loadCatalog, saveCatalog, resetCatalog, hasLocalEdits, img, money, esc, addToBag, toast, mount };
+  window.AB = { IMG, SCENTS, TESTIMONIALS, FEATURED_QUOTE, CATEGORIES, loadCatalog, saveCatalog, resetCatalog, hasLocalEdits, img, money, esc, addToBag, toast, mount };
 })();
