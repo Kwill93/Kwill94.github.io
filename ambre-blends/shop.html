@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Shop · Ambre Blends (redesign concept)</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div id="header"></div>
+<main class="wrap">
+  <div class="shop-head">
+    <span class="eyebrow" id="crumb">Shop</span>
+    <h1 style="font-size:clamp(42px,5vw,68px);margin-top:12px" id="title">All products</h1>
+  </div>
+  <div class="shop-layout">
+    <aside class="filters">
+      <div class="group"><h4>Scent</h4><div id="f-scent"></div></div>
+      <div class="group"><h4>Category</h4><div id="f-cat"></div></div>
+    </aside>
+    <div>
+      <div class="toolbar">
+        <span id="count"></span>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <input id="q" type="search" placeholder="Search products or SKU">
+          <select id="sort">
+            <option value="feat">Featured</option><option value="lo">Price: low to high</option>
+            <option value="hi">Price: high to low</option><option value="az">Name A–Z</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-products" id="grid"></div>
+    </div>
+  </div>
+</main>
+<div id="footer"></div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+
+<script src="data/catalog.js"></script>
+<script src="assets/site.js"></script>
+<script>
+AB.mount('shop');
+const cat = AB.loadCatalog().filter(p => p.status !== 'draft' && p.variants.length);
+const params = new URLSearchParams(location.search);
+const state = { scent: new Set(params.getAll('scent')), cat: new Set(params.getAll('cat')), q: '', sort: 'feat' };
+const minPrice = p => Math.min(...p.variants.map(v => v.price));
+
+function checkboxes(el, entries, key) {
+  el.innerHTML = entries.map(([val, label, sw]) => {
+    const n = cat.filter(p => (key === 'scent' ? p.scent : p.category) === val).length;
+    return `<label><input type="checkbox" value="${val}" ${state[key].has(val) ? 'checked' : ''}>
+      ${sw ? `<span class="sw" style="background:${sw}"></span>` : ''}${label}<span class="count">${n}</span></label>`;
+  }).join('');
+  el.querySelectorAll('input').forEach(i => i.onchange = () => {
+    i.checked ? state[key].add(i.value) : state[key].delete(i.value); render();
+  });
+}
+checkboxes(document.getElementById('f-scent'), Object.entries(AB.SCENTS).map(([k, s]) => [k, k, s.color]), 'scent');
+checkboxes(document.getElementById('f-cat'), Object.entries(AB.CATEGORIES), 'cat');
+document.getElementById('q').oninput = e => { state.q = e.target.value.toLowerCase(); render(); };
+document.getElementById('sort').onchange = e => { state.sort = e.target.value; render(); };
+
+function render() {
+  let list = cat.filter(p =>
+    (!state.scent.size || state.scent.has(p.scent)) &&
+    (!state.cat.size || state.cat.has(p.category)) &&
+    (!state.q || (p.title + ' ' + p.variants.map(v => v.sku).join(' ')).toLowerCase().includes(state.q)));
+  if (state.sort === 'lo') list.sort((a, b) => minPrice(a) - minPrice(b));
+  if (state.sort === 'hi') list.sort((a, b) => minPrice(b) - minPrice(a));
+  if (state.sort === 'az') list.sort((a, b) => a.title.localeCompare(b.title));
+  const one = (s) => s.size === 1 ? [...s][0] : null;
+  const sc = one(state.scent), ct = one(state.cat);
+  document.getElementById('title').textContent =
+    sc && !state.cat.size ? sc + ' Essence' : ct && !state.scent.size ? AB.CATEGORIES[ct] : 'All products';
+  document.getElementById('crumb').textContent = sc && AB.SCENTS[sc] ? AB.SCENTS[sc].mood : 'Shop';
+  document.getElementById('count').textContent = list.length + ' products';
+  document.getElementById('grid').innerHTML = list.length ? list.map(p => {
+    const s = AB.SCENTS[p.scent];
+    const lo = minPrice(p), many = p.variants.length > 1;
+    return `<article class="card" data-id="${p.id}">
+      <div class="img"><img src="${AB.img(p.image, 600)}" alt="" loading="lazy">
+        ${s ? `<span class="tag"><i style="background:${s.color}"></i>${p.scent}</span>` : ''}</div>
+      <h3>${AB.esc(p.title)}</h3>
+      <div class="meta"><span>${many ? p.variants.length + ' sizes' : AB.esc(p.variants[0].label === 'Standard' ? AB.CATEGORIES[p.category] : p.variants[0].label)}</span>
+        <b>${many ? 'from ' : ''}${AB.money(lo)}</b></div>
+    </article>`;
+  }).join('') : '<p class="empty">Nothing matches those filters yet.</p>';
+  document.querySelectorAll('.card').forEach(c => c.onclick = () => open(c.dataset.id));
+}
+
+function open(id) {
+  const p = cat.find(x => x.id === id); if (!p) return;
+  const s = AB.SCENTS[p.scent];
+  let vi = p.variants.findIndex(v => /Pump|Large|Full|1 oz|Refillable/.test(v.label)); if (vi < 0) vi = 0;
+  const related = cat.filter(x => x.id !== p.id && (p.scent ? x.scent === p.scent : x.category === p.category)).slice(0, 8);
+  const d = document.getElementById('drawer');
+  function draw() {
+    const v = p.variants[vi];
+    d.innerHTML = `<button class="x" aria-label="Close">×</button>
+      <div class="pimg"><img src="${AB.img(p.image, 1000)}" alt=""></div>
+      <div class="body">
+        <span class="eyebrow" ${s ? `style="color:${s.color};filter:brightness(.8)"` : ''}>${s ? p.scent + ' · ' + s.mood : AB.CATEGORIES[p.category]}</span>
+        <h2>${AB.esc(p.title)}</h2>
+        <div class="price">${AB.money(v.price)}</div>
+        <p class="desc">${AB.esc(p.description || (s && s.blurb) || '')}</p>
+        ${p.variants.length > 1 ? `<div class="sizes">${p.variants.map((x, i) =>
+          `<button data-i="${i}" class="${i === vi ? 'on' : ''}">${AB.esc(x.label)}<small>${AB.money(x.price)}</small></button>`).join('')}</div>` : ''}
+        <div class="skuline">SKU <code>${AB.esc(v.sku || '—')}</code></div>
+        <button class="btn" id="add">Add to bag · ${AB.money(v.price)}</button>
+        ${related.length ? `<div class="also"><h4>${p.scent ? 'More in ' + p.scent : 'You may also like'}</h4><div>
+          ${related.map(r => `<a data-id="${r.id}"><img src="${AB.img(r.image, 240)}" alt="">${AB.esc(r.title)}</a>`).join('')}</div></div>` : ''}
+      </div>`;
+    d.querySelector('.x').onclick = close;
+    d.querySelectorAll('.sizes button').forEach(b => b.onclick = () => { vi = +b.dataset.i; draw(); });
+    d.querySelector('#add').onclick = () => AB.addToBag(p.title + (p.variants.length > 1 ? ' (' + v.label + ')' : ''));
+    d.querySelectorAll('.also a').forEach(a => a.onclick = () => open(a.dataset.id));
+  }
+  draw();
+  d.scrollTop = 0;
+  d.classList.add('on'); document.getElementById('scrim').classList.add('on');
+}
+function close() { document.getElementById('drawer').classList.remove('on'); document.getElementById('scrim').classList.remove('on'); }
+document.getElementById('scrim').onclick = close;
+document.addEventListener('keydown', e => e.key === 'Escape' && close());
+
+render();
+if (params.get('open')) open(params.get('open'));
+</script>
+</body>
+</html>

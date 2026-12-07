@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ambre Blends · The Art of Natural Fragrance (redesign concept)</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div id="header"></div>
+
+<main>
+  <section class="hero" style="padding-bottom:0">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">Natural Oil Essence · Since 2001</span>
+        <h1>A scent that becomes <em>yours</em>.</h1>
+        <p class="lede">Pure, plant-based oil essences handcrafted in Indianapolis to blend with your body's own chemistry, so no two people wear Ambre the same way.</p>
+        <div class="cta">
+          <a class="btn" href="#finder">Find your essence</a>
+          <a class="btn ghost" href="shop.html">Shop all</a>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="main"><img src="https://cdn.shopify.com/s/files/1/1159/2972/files/LLL_8704-1.jpg?width=1400" alt="The five Ambre Blends oil essences"></div>
+        <a class="chip" href="shop.html?open=sample-pack-of-all-five-essences" style="text-decoration:none">
+          <img src="https://cdn.shopify.com/s/files/1/1159/2972/files/RShFzbA.jpg?width=500" alt="">
+          <p><b>Not sure yet?</b>Try five signature essences in the sample pack, $30</p>
+        </a>
+      </div>
+    </div>
+    <div class="trust"><div class="wrap">
+      <span>100% vegan</span><span>Plant-based botanicals</span><span>Women-owned</span><span>Handcrafted in Indianapolis</span><span>Sold in 750+ shops</span>
+    </div></div>
+  </section>
+
+  <section id="essences">
+    <div class="wrap">
+      <div class="head">
+        <div><span class="eyebrow">Shop by scent</span><h2>Seven essences.<br>One is <em>yours</em>.</h2></div>
+        <p class="lede" style="max-width:26em">Each essence comes as a pure oil, a solid, a mist and a body cream, so you can layer one scent through your whole routine.</p>
+      </div>
+      <div class="essences" id="essence-grid"></div>
+    </div>
+  </section>
+
+  <section id="finder" style="padding-top:0">
+    <div class="wrap">
+      <div class="finder">
+        <div>
+          <span class="eyebrow" style="color:var(--sand)">Scent finder · 30 seconds</span>
+          <h2 style="margin:14px 0 18px">Not sure where to start?</h2>
+          <p class="lede">Three quick questions and we'll point you to the essence most likely to feel like you. Then try it with a sample before you commit.</p>
+        </div>
+        <div class="quiz" id="quiz"></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="head">
+        <div><span class="eyebrow">Shop by ritual</span><h2>Wear it every way.</h2></div>
+        <a class="link" href="shop.html">View all products</a>
+      </div>
+      <div class="tiles" id="tiles"></div>
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="wrap">
+      <div class="art"><img src="https://cdn.shopify.com/s/files/1/1159/2972/files/OmegaSolidShop2.jpg?width=1200" alt="Omega Natural Solid Essence"></div>
+      <div>
+        <span class="eyebrow">New essence</span>
+        <h2 style="margin:14px 0 18px">Meet <em>Omega</em>.</h2>
+        <p class="lede">Our Ambre Essence infused with osmanthus, champaca and copal santo. A velvety heart with fruity-floral undertones, a tea-like nuance and a warm, opulent dry-down.</p>
+        <div class="notes">
+          <div><small>Heart</small><b>Champaca</b></div>
+          <div><small>Base</small><b>Osmanthus</b></div>
+          <div><small>Base</small><b>Copal santo</b></div>
+        </div>
+        <div class="cta" style="display:flex;gap:14px;flex-wrap:wrap">
+          <a class="btn" href="shop.html?scent=Omega">Shop Omega</a>
+          <a class="btn ghost" href="shop.html?open=omega-oil">Try a sample, $7</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="head"><div><span class="eyebrow">How to wear it</span><h2>An oil, not a spray.</h2></div></div>
+      <div class="ritual">
+        <div><h3>Press</h3><p>One gentle press of the pump dispenses exactly the amount you need. Start small.</p></div>
+        <div><h3>Warm</h3><p>Rub it into your skin. The friction and warmth are what wake the essence up.</p></div>
+        <div><h3>Become</h3><p>Your body heat and chemistry take it from there, all day, uniquely you.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="story" id="story">
+    <div class="photo"><img src="https://cdn.shopify.com/s/files/1/1159/2972/files/ambre_12-8140_wall2.jpg?width=2000" alt="The Ambre Blends team"></div>
+    <div class="card">
+      <span class="eyebrow">Our story</span>
+      <h2 style="margin:14px 0 18px">Where artisan meets <em>emotion</em>.</h2>
+      <p>Ambre Blends is an independent, women-owned company in Indianapolis, crafting organic body products since 2001. Every essence is 100% pure, natural and vegan, made in small batches and shipped from our own studio, with packaging chosen with the planet in mind.</p>
+      <p style="margin-top:28px"><a class="link" href="#">Find a store near you</a></p>
+    </div>
+  </section>
+</main>
+
+<div id="footer"></div>
+
+<script src="data/catalog.js"></script>
+<script src="assets/site.js"></script>
+<script>
+AB.mount('home');
+const cat = AB.loadCatalog();
+const byId = id => cat.find(p => p.id === id) || {};
+
+// Essence cards
+document.getElementById('essence-grid').innerHTML = Object.entries(AB.SCENTS).map(([name, s]) => `
+  <a class="essence" href="shop.html?scent=${name}" style="--c:${s.color}">
+    ${s.isNew ? '<span class="new">NEW</span>' : ''}
+    <span class="dot"></span>
+    <h3>${name}</h3>
+    <div class="mood">${s.mood}</div>
+    <p>${s.blurb}</p>
+    <span class="go">Explore ${name} →</span>
+  </a>`).join('');
+
+// Ritual tiles
+const tiles = [
+  ['fragrance', 'Fragrance', 'Oils, solids & mists', 'ambre-oil'],
+  ['body', 'Body & Skin', 'Creams, tonics, soap & deodorant', 'ambre-cream'],
+  ['mens', 'For Him', 'Beard & face oil, men’s sets', 'ambre-mens'],
+  ['gifts', 'Gifts & Sets', 'Travel sets, samples & gift cards', 'five-10ml-gift-set'],
+];
+document.getElementById('tiles').innerHTML = tiles.map(([k, t, d, id]) => `
+  <a class="tile" href="shop.html?cat=${k}">
+    <div class="img"><img src="${AB.img(byId(id).image, 700)}" alt="" loading="lazy"></div>
+    <h3>${t}</h3><p>${d}</p>
+  </a>`).join('');
+
+// Scent finder
+const Q = [
+  ['When do you feel most like yourself?', [
+    ['Out in nature after the rain', { Ahnu: 2, Solace: 1 }], ['Dressed up for a night out', { Alpha: 2, Omega: 1 }],
+    ['Slow mornings, coffee, quiet', { Solace: 2, Ambre: 1 }], ['Sunny days and long walks', { Invoke: 2, Unmasque: 1 }]]],
+  ['Pick a texture.', [
+    ['Worn leather and cedar', { Alpha: 2, Unmasque: 1 }], ['Silk and warm tea', { Omega: 2, Ambre: 1 }],
+    ['Fresh linen and moss', { Ahnu: 2, Invoke: 1 }], ['Cashmere by the fire', { Solace: 1, Unmasque: 2 }]]],
+  ['How should it wear?', [
+    ['A close, skin-scent whisper', { Ambre: 2, Solace: 1 }], ['Warm and noticeable', { Unmasque: 1, Alpha: 2 }],
+    ['Bright and uplifting', { Invoke: 2, Ahnu: 1 }], ['Complex and evolving', { Omega: 2, Ambre: 1 }]]],
+];
+const score = {};
+let step = 0;
+function renderQuiz() {
+  const el = document.getElementById('quiz');
+  const prog = `<div class="progress">${Q.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>`;
+  if (step < Q.length) {
+    const [q, opts] = Q[step];
+    el.innerHTML = `${prog}<div class="step on"><div class="q">${q}</div><div class="opts">
+      ${opts.map((o, i) => `<button data-i="${i}">${o[0]}</button>`).join('')}</div></div>`;
+    el.querySelectorAll('button').forEach(b => b.onclick = () => {
+      Object.entries(opts[b.dataset.i][1]).forEach(([k, v]) => score[k] = (score[k] || 0) + v);
+      step++; renderQuiz();
+    });
+  } else {
+    const win = Object.entries(score).sort((a, b) => b[1] - a[1])[0][0];
+    const s = AB.SCENTS[win], oil = byId(win.toLowerCase() + '-oil');
+    const sample = (oil.variants || []).find(v => /Sample/.test(v.label));
+    el.innerHTML = `${prog}<div class="step on result">
+      <img src="${AB.img(oil.image, 400)}" alt="">
+      <div><span class="eyebrow" style="color:var(--sand)">Your essence</span><h3>${win}</h3>
+      <p>${s.mood}. ${s.blurb}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn light" href="shop.html?open=${oil.id}">Shop ${win} oil</a>
+        <a class="btn ghost" style="color:var(--cream);border-color:var(--cream)" href="shop.html?open=${sample ? oil.id : 'sample-pack-of-all-five-essences'}">${sample ? 'Try a sample' : 'Try the sample pack'}</a>
+        <button class="link" style="background:none;border:0;color:var(--sand)" onclick="step=0;for(const k in score)delete score[k];renderQuiz()">Retake</button>
+      </div></div></div>`;
+  }
+}
+renderQuiz();
+</script>
+</body>
+</html>
