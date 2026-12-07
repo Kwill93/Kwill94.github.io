@@ -66,6 +66,19 @@
     clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3200);
   }
 
+  // In-page confirm (the built-in confirm() is blocked inside some hosts, e.g. claude.ai previews).
+  function ask(msg, yes) {
+    return new Promise(res => {
+      const d = document.createElement('div');
+      d.className = 'ask';
+      d.innerHTML = '<div role="dialog" aria-modal="true"><p></p><div><button class="sbtn" data-a="0">Cancel</button><button class="sbtn dark" data-a="1"></button></div></div>';
+      d.querySelector('p').textContent = msg;
+      d.querySelector('[data-a="1"]').textContent = yes || 'OK';
+      d.onclick = e => { const a = e.target.dataset.a; if (a !== undefined || e.target === d) { d.remove(); res(a === '1'); } };
+      document.body.appendChild(d); d.querySelector('[data-a="1"]').focus();
+    });
+  }
+
   function header(active) {
     const a = k => (k === active ? ' class="on"' : '');
     return `
@@ -78,7 +91,7 @@
     <a href="index.html#finder">Scent Finder</a>
     <a href="index.html#story"${a('story')}>Our Story</a>
   </nav>
-  <a class="logo" href="index.html"><img src="${IMG}files/logo-ambre-blends_175x.png" alt="Ambre Blends"></a>
+  <a class="logo" href="index.html"><img src="https://cdn.shopify.com/s/files/1/1159/2972/files/logo-ambre-blends_175x.png" alt="Ambre Blends"></a>
   <div class="tools">
     <a class="hide-sm" href="#">Store Locator</a>
     <a class="hide-sm" href="#">Account</a>
@@ -98,9 +111,9 @@
       </form>
     </div>
     <div><h4>Shop</h4><ul>
-      <li><a href="shop.html?cat=fragrance">Fragrance</a></li><li><a href="shop.html?cat=body">Body &amp; Skin</a></li>
-      <li><a href="shop.html?cat=mens">For Him</a></li><li><a href="shop.html?cat=gifts">Gifts &amp; Sets</a></li>
-      <li><a href="shop.html?cat=gifts">Gift Certificates</a></li></ul></div>
+      <li><a href="shop.html#cat-fragrance">Fragrance</a></li><li><a href="shop.html#cat-body">Body &amp; Skin</a></li>
+      <li><a href="shop.html#cat-mens">For Him</a></li><li><a href="shop.html#cat-gifts">Gifts &amp; Sets</a></li>
+      <li><a href="shop.html#cat-gifts">Gift Certificates</a></li></ul></div>
     <div><h4>Ambre Blends</h4><ul>
       <li><a href="index.html#story">About</a></li><li><a href="#">Testimonials</a></li><li><a href="#">Press</a></li>
       <li><a href="#">Ambre Rewards</a></li><li><a href="#">Store Locator</a></li><li><a href="#">Wholesale</a></li></ul></div>
@@ -117,5 +130,5 @@
     document.getElementById('footer').outerHTML = footer();
   }
 
-  window.AB = { IMG, SCENTS, TESTIMONIALS, FEATURED_QUOTE, CATEGORIES, loadCatalog, saveCatalog, resetCatalog, hasLocalEdits, img, money, esc, addToBag, toast, mount };
+  window.AB = { ask, IMG, SCENTS, TESTIMONIALS, FEATURED_QUOTE, CATEGORIES, loadCatalog, saveCatalog, resetCatalog, hasLocalEdits, img, money, esc, addToBag, toast, mount };
 })();

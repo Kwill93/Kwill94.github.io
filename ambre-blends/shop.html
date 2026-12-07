@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Shop · Ambre Blends (redesign concept)</title>
+<meta name="claude:search" content="A shop page concept for a natural fragrance brand, with filters by scent and category, search by product name or SKU, and a slide-out product panel with a size picker, price and SKU. Cream and brown boutique style.">
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
@@ -44,8 +45,17 @@
 <script>
 AB.mount('shop');
 const cat = AB.loadCatalog().filter(p => p.status !== 'draft' && p.variants.length);
+// Links use #scent-Omega, #cat-body or #open-<product id> (query strings also work when hosted normally).
 const params = new URLSearchParams(location.search);
-const state = { scent: new Set(params.getAll('scent')), cat: new Set(params.getAll('cat')), q: '', sort: 'feat' };
+function fromHash() {
+  const m = location.hash.slice(1).match(/^(scent|cat|open)-(.+)$/i);
+  if (!m) return {};
+  const k = m[1].toLowerCase(), v = decodeURIComponent(m[2]);
+  if (k === 'scent') return { scent: Object.keys(AB.SCENTS).find(s => s.toLowerCase() === v.toLowerCase()) };
+  return { [k]: k === 'cat' ? v.toLowerCase() : v };
+}
+const h0 = fromHash();
+const state = { scent: new Set(h0.scent ? [h0.scent] : params.getAll('scent')), cat: new Set(h0.cat ? [h0.cat] : params.getAll('cat')), q: '', sort: 'feat' };
 const minPrice = p => Math.min(...p.variants.map(v => v.price));
 
 function checkboxes(el, entries, key) {
@@ -129,7 +139,15 @@ document.getElementById('scrim').onclick = close;
 document.addEventListener('keydown', e => e.key === 'Escape' && close());
 
 render();
-if (params.get('open')) open(params.get('open'));
+const first = h0.open || params.get('open');
+if (first) open(first);
+window.addEventListener('hashchange', () => {
+  const h = fromHash();
+  if (h.open) return open(h.open);
+  state.scent = new Set(h.scent ? [h.scent] : []); state.cat = new Set(h.cat ? [h.cat] : []);
+  document.querySelectorAll('.filters input').forEach(i => i.checked = state.scent.has(i.value) || state.cat.has(i.value));
+  render(); scrollTo(0, 0);
+});
 </script>
 </body>
 </html>

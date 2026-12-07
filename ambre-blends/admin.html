@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Catalog &amp; SKU manager · Ambre Blends (demo)</title>
+<meta name="claude:search" content="A demo catalog and SKU manager for a small Shopify store: edit SKUs, prices and sizes inline, add products with suggested SKUs, see duplicate-SKU warnings, and export or import a CSV. Works like a simplified Shopify product admin.">
 <link rel="stylesheet" href="assets/site.css">
 <style>
   body { background: #F4EEE6; }
@@ -147,7 +148,8 @@
       <div class="card-box">
         <h3>Export to a spreadsheet</h3>
         <p>Download every product, size, SKU and price as a CSV file. Open it in Excel or Google Sheets to review or edit many items at once. The columns use Shopify's import names (Handle, Variant SKU, Variant Price).</p>
-        <button class="sbtn dark" id="export" style="margin-top:12px">Download CSV</button>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="sbtn dark" id="export">Download CSV</button><button class="sbtn" id="copy-csv">Copy CSV</button></div>
+        <p style="font-size:13px">If the download is blocked in this preview, use Copy CSV and paste it into Google Sheets.</p>
       </div>
       <div class="card-box">
         <h3>Import changes</h3>
@@ -301,10 +303,10 @@ function bind() {
     }
     refresh();
   });
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     const [pi, vi] = b.dataset.del.split(':').map(Number);
     if (cat[pi].variants.length === 1) {
-      if (!confirm(`Remove "${cat[pi].title}" entirely?`)) return;
+      if (!(await AB.ask(`Remove "${cat[pi].title}" entirely?`, 'Remove'))) return;
       cat.splice(pi, 1);
     } else cat[pi].variants.splice(vi, 1);
     refresh();
@@ -416,8 +418,8 @@ document.getElementById('save').onclick = () => {
   AB.toast('Saved. Open the shop page to see your changes.');
 };
 document.getElementById('discard').onclick = () => { cat = JSON.parse(JSON.stringify(saved)); refresh(); };
-document.getElementById('reset').onclick = () => {
-  if (!confirm('Throw away every edit made in this browser and reload the live store data?')) return;
+document.getElementById('reset').onclick = async () => {
+  if (!(await AB.ask('Throw away every edit made in this browser and reload the live store data?', 'Reset'))) return;
   AB.resetCatalog(); saved = JSON.parse(JSON.stringify(live)); cat = JSON.parse(JSON.stringify(live)); refresh();
 };
 document.getElementById('search').oninput = e => { filters.q = e.target.value; rows(); };
@@ -427,12 +429,19 @@ window.addEventListener('beforeunload', e => { if (dirtyCount()) { e.preventDefa
 
 // ---------- CSV ----------
 function csvCell(s) { s = String(s ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
-document.getElementById('export').onclick = () => {
+function buildCSV() {
   const head = ['Handle', 'Title', 'Scent', 'Category', 'Option1 Name', 'Option1 Value', 'Variant SKU', 'New SKU', 'Variant Price', 'Status'];
   const lines = [head.join(',')];
-  cat.forEach(p => p.variants.forEach(v => lines.push([v.shopifyHandle || p.id, p.title, p.scent || '', CATEGORIES[p.category] || '', 'Size', v.label, v.sku, '', v.price.toFixed(2), p.status].map(csvCell).join(','))));
+  cat.forEach(p => p.variants.forEach(v => lines.push([v.shopifyHandle || p.id, p.title, p.scent || '', CATEGORIES[p.category] || '', 'Size', v.label, v.sku, '', Number(v.price).toFixed(2), p.status].map(csvCell).join(','))));
+  return lines.join('\n');
+}
+document.getElementById('copy-csv').onclick = async () => {
+  try { await navigator.clipboard.writeText(buildCSV()); AB.toast('CSV copied. Paste it into a blank Google Sheet or Excel file.'); }
+  catch (e) { AB.toast('Copy was blocked by the browser. Try Download CSV instead.'); }
+};
+document.getElementById('export').onclick = () => {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  a.href = URL.createObjectURL(new Blob([buildCSV()], { type: 'text/csv' }));
   a.download = 'ambre-blends-skus.csv'; a.click();
 };
 function parseCSV(text) {
