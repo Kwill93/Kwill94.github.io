@@ -1,12 +1,11 @@
 # Emily Ventura Designs — website
 
-A static four-page site for Emily Ventura Designs (wedding planner + designer). It has no build dependencies or contact form and can be hosted anywhere that serves static files.
+A static three-page site for Emily Ventura Designs (wedding planner + designer). It has no build dependencies or contact form and can be hosted anywhere that serves static files.
 
 | Page | File | What's on it |
 |---|---|---|
 | Home | `index.html` | One screen, no scrolling: centered masthead and one big photo with her tagline |
-| Portfolio | `portfolio.html` | All 34 photos in an even grid (click to enlarge); compact contact strip at the bottom |
-| About | `about.html` | Meet Emily: a two-sentence intro, text only |
+| Portfolio | `portfolio.html` | Short Meet Emily blurb in the first row, then all 34 photos in an even grid (click to enlarge); compact contact strip at the bottom |
 | Contact | `contact.html` | Email, phone, Instagram, location. No form. |
 
 ## Brand
@@ -41,7 +40,7 @@ python3 -m http.server 8000
 
 Emily asked for a streamlined site with no fluff (2026-12-07), so the services section, the long About text and the home-page collage were removed. The only drafted wording left is:
 
-- **About → Meet Emily:** "Hi, I'm Emily. Since 2016 I've been planning and designing weddings that feel unmistakably like the couple at the center of them — bold where it counts, effortless everywhere else."
+- **Portfolio → Meet Emily:** "Hi, I'm Emily. Since 2016 I've been planning and designing weddings that feel unmistakably like the couple at the center of them — bold where it counts, effortless everywhere else."
 - **Bottom strip:** "Let's plan a very good party."
 - **Contact page:** "Let's talk about your party." plus its paragraph.
 
