@@ -424,10 +424,12 @@ footer .logo { width: 150px; }
 }
 
 /* about page: text only, centred */
+body.page-about { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
+body.page-about .masthead { width: 100%; }
 .about-solo {
-  min-height: calc(100vh - 280px); min-height: calc(100svh - 280px);
+  flex: 1;
   display: grid; place-items: center;
-  padding: clamp(40px, 7vw, 110px) var(--gutter) clamp(80px, 10vw, 140px);
+  padding: clamp(40px, 6vw, 90px) var(--gutter);
   text-align: center;
 }
 .about-solo__body { max-width: 640px; display: flex; flex-direction: column; align-items: center; }
