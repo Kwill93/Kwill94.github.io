@@ -1,0 +1,142 @@
+Handle,Title,Scent,Category,Option1 Name,Option1 Value,Variant SKU,New SKU,Variant Price,Status
+ambre-pure-essence-oil-10ml,Ambre Pure Oil Essence,Ambre,Fragrance,Size,Pump bottle,AMESSPUMP,,63.00,active
+ambre-pure-essence-oil-30ml-bottle,Ambre Pure Oil Essence,Ambre,Fragrance,Size,Refill · 30 ml,AMESSREFILL,,125.00,active
+ambre-solid-essence,Ambre Natural Solid Essence,Ambre,Fragrance,Size,Jar,SOLIDAMB,,69.00,active
+ambre-mist-2oz,Ambre Essence Mist,Ambre,Fragrance,Size,Small · 2 oz,AMBREMISTSM,,38.00,active
+ambre-mist-large,Ambre Essence Mist,Ambre,Fragrance,Size,Large · 6 oz,AMBMISTLG,,75.00,active
+ambre-essence-body-cream-2oz-travel-size,Ambre Body Cream,Ambre,Body & Skin,Size,Travel · 2 oz,AMCREAM2OZ,,34.00,active
+ambre-essence-body-cream-8-5oz,Ambre Body Cream,Ambre,Body & Skin,Size,Large jar,AMCREAM8OZ,,73.00,active
+ambre-essence-natural-deodorant-1-75oz,Ambre Natural Deodorant,Ambre,Body & Skin,Size,Refillable case · 1.75 oz,AMBRENATDEO,,36.00,active
+ambre-essence-natural-deodorant-refill-1-75oz-copy,Ambre Natural Deodorant,Ambre,Body & Skin,Size,Refill · 1.75 oz,NATDEOREFILL-AMBRE,,27.00,active
+ambre-skin-tonic-sample,Ambre Skin Tonic,Ambre,Body & Skin,Size,Sample,AMSKINTONICSAMPLE,,8.00,active
+ambre-skin-tonic-85oz,Ambre Skin Tonic,Ambre,Body & Skin,Size,1 oz,AMSKINTONIC1OZ,,49.00,active
+ambre-skin-tonic-4oz,Ambre Skin Tonic,Ambre,Body & Skin,Size,4 oz,AMSKINTONIC4OZ,,148.00,active
+ambre-essence-skin-renewal-set-sample,Ambre Skin Renewal Set,Ambre,Body & Skin,Size,Sample set,AMBSKINRENEWSETSAMP,,14.00,active
+ambre-essence-small-skin-renewal-set,Ambre Skin Renewal Set,Ambre,Body & Skin,Size,Small set,AMBSKINRENEWSETSM,,80.00,active
+ambre-essence-large-skin-renewal-set,Ambre Skin Renewal Set,Ambre,Body & Skin,Size,Large set,AMBSKINRENEWSETLG,,217.00,active
+ambre-beard-face-oil-sample,Ambre Beard & Face Oil,Ambre,For Him,Size,Sample,AMBEARDTONICSAMP,,8.00,active
+ambre-face-beard-tonic-85oz,Ambre Beard & Face Oil,Ambre,For Him,Size,1 oz,AMBEARDTONIC1OZ,,49.00,active
+mens-sample-set-ambre-essence,Ambre Men's Set,Ambre,For Him,Size,Sample set,AMBMENSAMPLESET,,13.00,active
+ambre-essence-mens-set,Ambre Men's Set,Ambre,For Him,Size,Full set,AMMENSET,,125.00,active
+pure-olive-oil-soap-ambre,Ambre Pure Olive Oil Soap,Ambre,Body & Skin,Size,Bar,AMSOAP,,31.00,active
+ambre-essence-travel-set,Ambre Travel Set,Ambre,Gifts & Sets,Size,Set,AMBTRAVELSET,,150.00,active
+omega-pure-oil-essence-sample,Omega Pure Oil Essence,Omega,Fragrance,Size,Sample vial,OMGSAMPLE,,7.00,active
+omega-oil-essence-12ml,Omega Pure Oil Essence,Omega,Fragrance,Size,Pump bottle,OMG12ML,,77.00,active
+omega-pure-oil-essence-30ml,Omega Pure Oil Essence,Omega,Fragrance,Size,Refill · 30 ml,OMG30ML,,150.00,active
+omega-essence-solid,Omega Natural Solid Essence,Omega,Fragrance,Size,Jar,OMGSOLID,,89.00,active
+omega-essence-mist-small,Omega Essence Mist,Omega,Fragrance,Size,Small · 2 oz,OMGMISTSM,,42.00,active
+omega-essence-mist-large,Omega Essence Mist,Omega,Fragrance,Size,Large · 6 oz,OMGMISTLG,,81.00,active
+omega-body-cream-2oz,Omega Body Cream,Omega,Body & Skin,Size,Travel · 2 oz,OMGBCSM,,39.00,active
+omega-body-cream-8-oz,Omega Body Cream,Omega,Body & Skin,Size,Large jar,OMGBCLG,,89.00,active
+ambre-blends-alpha-essence,Alpha Pure Oil Essence,Alpha,Fragrance,Size,Pump bottle,ALPHAESSENCE,,77.00,active
+alpha-pure-essence-oil-30ml,Alpha Pure Oil Essence,Alpha,Fragrance,Size,Refill · 30 ml,ALPHAESS30ML,,150.00,active
+ambre-blends-alpha-solid-essence,Alpha Natural Solid Essence,Alpha,Fragrance,Size,Jar,ALPHASOLID,,89.00,active
+alpha-mist-2oz,Alpha Essence Mist,Alpha,Fragrance,Size,Small · 2 oz,ALPHAMISTSM,,42.00,active
+alpha-mist-6oz,Alpha Essence Mist,Alpha,Fragrance,Size,Large · 6 oz,ALPHAMISTLG,,81.00,active
+alpha-essence-body-cream-2oz,Alpha Body Cream,Alpha,Body & Skin,Size,Travel · 2 oz,ALPHACREAM2OZ,,39.00,active
+alpha-essence-body-cream-8oz,Alpha Body Cream,Alpha,Body & Skin,Size,Large jar,ALPHACREAM8OZ,,89.00,active
+alpha-pure-olive-oil-soap,Alpha Pure Olive Oil Soap,Alpha,Body & Skin,Size,Bar,ALPHASOAP,,31.00,active
+invoke-pure-essence-oil-10ml,Invoke Pure Oil Essence,Invoke,Fragrance,Size,Pump bottle,INESSPUMP,,63.00,active
+invoke-pure-essence-oil-30ml-bottle,Invoke Pure Oil Essence,Invoke,Fragrance,Size,Refill · 30 ml,INESSREFILL,,125.00,active
+invoke-solid-essence,Invoke Natural Solid Essence,Invoke,Fragrance,Size,Jar,SOLIDINV,,69.00,active
+invoke-mist-2oz,Invoke Essence Mist,Invoke,Fragrance,Size,Small · 2 oz,INVMISTSM,,38.00,active
+invoke-mist-6oz,Invoke Essence Mist,Invoke,Fragrance,Size,Large · 6 oz,INVMISTLG,,75.00,active
+invoke-essence-body-cream-2oz-travel-size,Invoke Body Cream,Invoke,Body & Skin,Size,Travel · 2 oz,INCREAM2OZ,,34.00,active
+invoke-essence-body-cream-8-5oz,Invoke Body Cream,Invoke,Body & Skin,Size,Large jar,INCREAM8OZ,,73.00,active
+ambre-essence-natural-deodorant-1-75oz-copy,Invoke Natural Deodorant,Invoke,Body & Skin,Size,Refillable case · 1.75 oz,INVNATDEO,,36.00,active
+invoke-essence-natural-deodorant-refill,Invoke Natural Deodorant,Invoke,Body & Skin,Size,Refill · 1.75 oz,NATDEOREFILL-INVOKE,,27.00,active
+invoke-skin-tonic-sample,Invoke Skin Tonic,Invoke,Body & Skin,Size,Sample,INVSKINTONICSAMPLE,,8.00,active
+invoke-skin-tonic-85oz,Invoke Skin Tonic,Invoke,Body & Skin,Size,1 oz,INSKINTONIC1OZ,,49.00,active
+invoke-skin-tonic-4oz,Invoke Skin Tonic,Invoke,Body & Skin,Size,4 oz,INSKINTONIC4OZ,,148.00,active
+invoke-essence-skin-renewal-set-sample,Invoke Skin Renewal Set,Invoke,Body & Skin,Size,Sample set,INVSKINRENEWSETSAMP,,14.00,active
+invoke-essence-skin-renewal-set-small,Invoke Skin Renewal Set,Invoke,Body & Skin,Size,Small set,INVSKINRENEWSETSM,,80.00,active
+invoke-essence-large-skin-renewal-set,Invoke Skin Renewal Set,Invoke,Body & Skin,Size,Large set,INVSKINRENEWSETLG,,217.00,active
+invoke-beard-face-oil-sample,Invoke Beard & Face Oil,Invoke,For Him,Size,Sample,INVBEARDTONICSAMP,,8.00,active
+invoke-face-beard-tonic-85oz,Invoke Beard & Face Oil,Invoke,For Him,Size,1 oz,INBEARDTONIC1OZ,,49.00,active
+mens-sample-set-invoke-essence,Invoke Men's Set,Invoke,For Him,Size,Sample set,INVMENSAMPLESET,,13.00,active
+copy-of-ambre-essence-mens-set,Invoke Men's Set,Invoke,For Him,Size,Full set,INMENSET,,125.00,active
+pure-olive-oil-soap-invoke,Invoke Pure Olive Oil Soap,Invoke,Body & Skin,Size,Bar,INSOAP,,31.00,active
+invoke-essence-travel-set,Invoke Travel Set,Invoke,Gifts & Sets,Size,Set,INVTRAVELSET,,150.00,active
+solace-pure-essence-oil-10ml,Solace Pure Oil Essence,Solace,Fragrance,Size,Pump bottle,SOESSPUMP,,63.00,active
+solace-pure-essence-oil-30ml-bottle,Solace Pure Oil Essence,Solace,Fragrance,Size,Refill · 30 ml,SOESSREFILL,,125.00,active
+solace-solid-essence,Solace Natural Solid Essence,Solace,Fragrance,Size,Jar,SOLIDSOL,,69.00,active
+solace-mist-2oz,Solace Essence Mist,Solace,Fragrance,Size,Small · 2 oz,SOLMISTSM,,38.00,active
+solace-mist-6oz,Solace Essence Mist,Solace,Fragrance,Size,Large · 6 oz,SOLMISTLG,,75.00,active
+solace-essence-body-cream-2oz-travel-size,Solace Body Cream,Solace,Body & Skin,Size,Travel · 2 oz,SOCREAM2OZ,,34.00,active
+solace-essence-body-cream-8-5oz,Solace Body Cream,Solace,Body & Skin,Size,Large jar,SOCREAM8OZ,,73.00,active
+invoke-essence-natural-deodorant-1-75oz,Solace Natural Deodorant,Solace,Body & Skin,Size,Refillable case · 1.75 oz,SOLNATDEO,,36.00,active
+solace-essence-natural-deodorant-refill,Solace Natural Deodorant,Solace,Body & Skin,Size,Refill · 1.75 oz,NATDEOREFILL-SOLACE,,27.00,active
+solace-skin-tonic-sample,Solace Skin Tonic,Solace,Body & Skin,Size,Sample,SOLSKINTONICSAMPLE,,8.00,active
+solace-skin-tonic-85oz,Solace Skin Tonic,Solace,Body & Skin,Size,1 oz,SOSKINTONIC1OZ,,49.00,active
+solace-skin-tonic-4oz,Solace Skin Tonic,Solace,Body & Skin,Size,4 oz,SOSKINTONIC4OZ,,148.00,active
+solace-essence-skin-renewal-set-sample,Solace Skin Renewal Set,Solace,Body & Skin,Size,Sample set,SOLSKINRENEWSETSAMP,,14.00,active
+solace-essence-skin-renewal-set-small,Solace Skin Renewal Set,Solace,Body & Skin,Size,Small set,SOLSKINRENEWSETSM,,80.00,active
+solace-essence-large-skin-renewal-set,Solace Skin Renewal Set,Solace,Body & Skin,Size,Large set,SOLSKINRENEWSETLG,,217.00,active
+solace-beard-face-oil-sample,Solace Beard & Face Oil,Solace,For Him,Size,Sample,SOLBEARDTONICSAMP,,8.00,active
+solace-face-beard-tonic-85oz,Solace Beard & Face Oil,Solace,For Him,Size,1 oz,SOBEARDTONIC1OZ,,49.00,active
+mens-sample-set-invoke-essence-1,Solace Men's Set,Solace,For Him,Size,Sample set,SOLMENSAMPLESET,,13.00,active
+solace-essence-mens-set,Solace Men's Set,Solace,For Him,Size,Full set,SOMENSET,,125.00,active
+pure-olive-oil-soap-solace,Solace Pure Olive Oil Soap,Solace,Body & Skin,Size,Bar,SOSOAP,,31.00,active
+solace-essence-travel-set,Solace Travel Set,Solace,Gifts & Sets,Size,Set,SOLTRAVELSET,,150.00,active
+unmasque-pure-essence-oil-10ml,Unmasque Pure Oil Essence,Unmasque,Fragrance,Size,Pump bottle,UNESSPUMP,,63.00,active
+unmasque-pure-essence-oil-30ml-bottle,Unmasque Pure Oil Essence,Unmasque,Fragrance,Size,Refill · 30 ml,UNESSREFILL,,125.00,active
+unmasque-solid-essence,Unmasque Natural Solid Essence,Unmasque,Fragrance,Size,Jar,SOLIDUNM,,69.00,active
+unmasque-mist-2oz,Unmasque Essence Mist,Unmasque,Fragrance,Size,Small · 2 oz,UNMMISTSM,,38.00,active
+unmasque-mist-6oz,Unmasque Essence Mist,Unmasque,Fragrance,Size,Large · 6 oz,UNMMISTLG,,75.00,active
+unmasque-essence-body-cream-2oz-travel-size,Unmasque Body Cream,Unmasque,Body & Skin,Size,Travel · 2 oz,UNCREAM2OZ,,34.00,active
+unmasque-essence-body-cream-8-5oz,Unmasque Body Cream,Unmasque,Body & Skin,Size,Large jar,UNCREAM8OZ,,73.00,active
+solace-essence-natural-deodorant-1-75oz-copy,Unmasque Natural Deodorant,Unmasque,Body & Skin,Size,Refillable case · 1.75 oz,UNMASQUENATDEO,,36.00,active
+unmasque-essence-natural-deodorant-refill,Unmasque Natural Deodorant,Unmasque,Body & Skin,Size,Refill · 1.75 oz,NATDEOREFILL-UNMASQUE,,27.00,active
+unmasque-skin-tonic-sample,Unmasque Skin Tonic,Unmasque,Body & Skin,Size,Sample,SOLSKINTONICSAMPLE,,8.00,active
+unmasque-skin-tonic-85oz,Unmasque Skin Tonic,Unmasque,Body & Skin,Size,1 oz,UNSKINTONIC1OZ,,49.00,active
+unmasque-skin-tonic,Unmasque Skin Tonic,Unmasque,Body & Skin,Size,4 oz,UNSKINTONIC4OZ,,148.00,active
+unmasque-essence-skin-renewal-set-sample,Unmasque Skin Renewal Set,Unmasque,Body & Skin,Size,Sample set,UNMSKINRENEWSETSAMP,,14.00,active
+unmasque-essence-skin-renewal-set-small,Unmasque Skin Renewal Set,Unmasque,Body & Skin,Size,Small set,UNMSKINRENEWSETSM,,80.00,active
+unmasque-essence-large-skin-renewal-set,Unmasque Skin Renewal Set,Unmasque,Body & Skin,Size,Large set,UNMSKINRENEWSETLG,,217.00,active
+unmasque-beard-face-oil-sample,Unmasque Beard & Face Oil,Unmasque,For Him,Size,Sample,UNMBEARDTONICSAMP,,8.00,active
+unmasque-face-beard-tonic-85oz,Unmasque Beard & Face Oil,Unmasque,For Him,Size,1 oz,UNBEARDTONIC1OZ,,49.00,active
+mens-sample-set-unmasque-essence,Unmasque Men's Set,Unmasque,For Him,Size,Sample set,UNMMENSAMPLESET,,13.00,active
+unmasque-essence-mens-set,Unmasque Men's Set,Unmasque,For Him,Size,Full set,UNMENSET,,125.00,active
+pure-olive-oil-soap-unmasque,Unmasque Pure Olive Oil Soap,Unmasque,Body & Skin,Size,Bar,UNSOAP,,31.00,active
+unmasque-essence-travel-set,Unmasque Travel Set,Unmasque,Gifts & Sets,Size,Set,UNMTRAVELSET,,150.00,active
+ahnu-pure-essence-oil-10ml,Ahnu Pure Oil Essence,Ahnu,Fragrance,Size,Pump bottle,AHESSPUMP,,63.00,active
+ahnu-pure-essence-oil-30ml,Ahnu Pure Oil Essence,Ahnu,Fragrance,Size,Refill · 30 ml,AHESSREFILL,,125.00,active
+ahnu-solid-essence,Ahnu Natural Solid Essence,Ahnu,Fragrance,Size,Jar,SOLIDAHNU,,69.00,active
+ahnu-mist-2oz,Ahnu Essence Mist,Ahnu,Fragrance,Size,Small · 2 oz,AHNUMISTSM,,38.00,active
+ahnu-mist-6oz,Ahnu Essence Mist,Ahnu,Fragrance,Size,Large · 6 oz,AHNUMISTLG,,75.00,active
+ahnu-essence-body-cream-2oz,Ahnu Body Cream,Ahnu,Body & Skin,Size,Travel · 2 oz,AHCREAM2OZ,,34.00,active
+ahnu-essence-body-cream-8oz,Ahnu Body Cream,Ahnu,Body & Skin,Size,Large jar,AHCREAM8OZ,,73.00,active
+unmasque-essence-natural-deodorant-1-75oz-copy,Ahnu Natural Deodorant,Ahnu,Body & Skin,Size,Refillable case · 1.75 oz,AHNUNATDEO,,36.00,active
+ahnu-essence-natural-deodorant-refill,Ahnu Natural Deodorant,Ahnu,Body & Skin,Size,Refill · 1.75 oz,NATDEOREFILL-AHNU,,27.00,active
+ahnu-skin-tonic-sample,Ahnu Skin Tonic,Ahnu,Body & Skin,Size,Sample,AHNUSKINTONICSAMPLE,,8.00,active
+ahnu-skin-tonic-1oz,Ahnu Skin Tonic,Ahnu,Body & Skin,Size,1 oz,AHSKINTONIC1OZ,,49.00,active
+ahnu-skin-tonic-4oz,Ahnu Skin Tonic,Ahnu,Body & Skin,Size,4 oz,AHSKINTONIC4OZ,,148.00,active
+ahnu-essence-skin-renewal-set-sample,Ahnu Skin Renewal Set,Ahnu,Body & Skin,Size,Sample set,AHNSKINRENEWSETSAMP,,14.00,active
+ahnu-essence-skin-renewal-set-small,Ahnu Skin Renewal Set,Ahnu,Body & Skin,Size,Small set,AHNSKINRENEWSETSM,,80.00,active
+ahnu-essence-large-skin-renewal-set,Ahnu Skin Renewal Set,Ahnu,Body & Skin,Size,Large set,AHNSKINRENEWSETLG,,217.00,active
+ahnu-beard-face-oil-sample,Ahnu Beard & Face Oil,Ahnu,For Him,Size,Sample,AHNBEARDTONICSAMP,,8.00,active
+ahnu-beard-face-oil-1oz,Ahnu Beard & Face Oil,Ahnu,For Him,Size,1 oz,AHBEARDTONIC1OZ,,49.00,active
+mens-sample-set-ahnu-essence,Ahnu Men's Set,Ahnu,For Him,Size,Sample set,AHNMENSAMPLESET,,13.00,active
+ahnu-essence-mens-set,Ahnu Men's Set,Ahnu,For Him,Size,Full set,AHNUMENSET,,125.00,active
+ahnu-pure-olive-oil-soap,Ahnu Pure Olive Oil Soap,Ahnu,Body & Skin,Size,Bar,AHSOAP,,31.00,active
+alpha-essence-travel-set,Ahnu Travel Set,Ahnu,Gifts & Sets,Size,Set,AHNUTRAVELSET,,150.00,active
+essence-free-skin-tonic-sample,Essence-Free Skin Tonic,,Body & Skin,Size,Sample,EFSKINTONICSAMPLE,,7.00,active
+essence-free-skin-tonic-1oz-new,Essence-Free Skin Tonic,,Body & Skin,Size,1 oz,EFSKINTONIC1OZ,,49.00,active
+ambre-blends-beard-pick,Ambre Blends Beard Pick,,For Him,Size,Standard,AMBEARDPICK,,25.00,active
+ambre-blends-gift-card,Ambre Blends Gift Certificate,,Gifts & Sets,Size,$10.00,Gcard10,,10.00,active
+ambre-blends-gift-card,Ambre Blends Gift Certificate,,Gifts & Sets,Size,$25.00,GCard25,,25.00,active
+ambre-blends-gift-card,Ambre Blends Gift Certificate,,Gifts & Sets,Size,$50.00,GCard50,,50.00,active
+ambre-blends-gift-card,Ambre Blends Gift Certificate,,Gifts & Sets,Size,$75.00,GCard75,,75.00,active
+ambre-blends-gift-card,Ambre Blends Gift Certificate,,Gifts & Sets,Size,$100.00,GCard100,,100.00,active
+ambre-blends-gift-card,Ambre Blends Gift Certificate,,Gifts & Sets,Size,$150.00,GCard150,,150.00,active
+ambre-blends-gift-card,Ambre Blends Gift Certificate,,Gifts & Sets,Size,$200.00,GCard200,,200.00,active
+ambre-blends-gift-card,Ambre Blends Gift Certificate,,Gifts & Sets,Size,$250.00,GCard250,,250.00,active
+ambre-blends-mustache-beard-comb,Ambre Blends Mustache & Beard Comb,,For Him,Size,Standard,AMMUSTACHE,,23.00,active
+ambre-fresh-1,Ambre Fresh,,Home,Size,Standard,AMFRESH,,39.00,active
+ambre-fresh,Ambre Fresh W/ Dryer Ball,,Home,Size,Standard,AMFRESH,,41.00,active
+ambre-glow,Ambre Glow,,Body & Skin,Size,Standard,AMGLOW,,65.00,active
+five-10ml-gift-set,Five Oil Essence Pump Set,,Gifts & Sets,Size,Standard,5-10MLSET,,275.00,active
+illuminate-body-oil,Illuminate Body Oil,,Body & Skin,Size,Standard,ILLBODOIL,,77.00,active
+noir-collection-sample-pack,Noir Collection Sample Pack,,Gifts & Sets,Size,Standard,NOIRSAMPLEPACK,,15.00,active
+organic-lip-remedy,Organic Lip Remedy,,Body & Skin,Size,Standard,ORGLIP,,28.00,active
+sample-pack-of-all-five-essences,Signature Collection Sample Pack,,Gifts & Sets,Size,Standard,SAMPPK,,30.00,active

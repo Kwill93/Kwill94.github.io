@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Catalog &amp; SKU manager · Ambre Blends (demo)</title>
+<meta name="claude:search" content="A demo catalog and SKU manager for a small Shopify store: edit SKUs, prices and sizes inline, add products with suggested SKUs, see duplicate-SKU warnings, and export or import a CSV. Works like a simplified Shopify product admin.">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  body { background: #F4EEE6; }
+  .bar { background: var(--espresso); color: var(--cream); }
+  .bar .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+  .bar img { height: 30px; filter: brightness(0) invert(.95); }
+  .bar nav { display: flex; gap: 6px; }
+  .bar nav a { color: #D9C8B6; text-decoration: none; font-size: 13.5px; padding: 8px 14px; border-radius: 8px; }
+  .bar nav a:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .intro { padding: 36px 0 10px; display: flex; justify-content: space-between; gap: 32px; align-items: end; flex-wrap: wrap; }
+  .intro h1 { font-size: 52px; }
+  .intro p { margin: 10px 0 0; color: var(--muted); max-width: 46em; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 26px 0; }
+  .stat { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .stat small { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+  .stat b { display: block; font: 500 38px/1.1 var(--serif); color: var(--espresso); margin-top: 6px; }
+  .stat.warn b { color: #A3401F; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 22px; overflow-x: auto; }
+  .tabs button { background: none; border: 0; padding: 14px 18px; font-weight: 600; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tabs button.on { color: var(--espresso); border-color: var(--espresso); }
+  .tabs .pill { background: #A3401F; color: #fff; border-radius: 999px; font-size: 11px; padding: 2px 7px; margin-left: 6px; }
+  .panel { display: none; } .panel.on { display: block; }
+  .row-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  .row-tools input, .row-tools select, .f input, .f select { font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); color: var(--ink); }
+  .row-tools .grow { flex: 1; min-width: 220px; }
+  .sbtn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--white); font-size: 13.5px; font-weight: 600; color: var(--ink); text-decoration: none; }
+  .sbtn:hover { border-color: var(--ink); }
+  .sbtn.dark { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+  .sbtn.danger { color: #A3401F; }
+  .sbtn.sm { padding: 5px 10px; font-size: 12.5px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--white); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 14px; }
+  th { text-align: left; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 12px 14px; background: #FBF7F1; border-bottom: 1px solid var(--line); }
+  td { padding: 8px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  tr.prod td { background: #FBF7F1; padding-top: 12px; padding-bottom: 12px; }
+  tr.prod .pt { display: flex; gap: 12px; align-items: center; }
+  tr.prod img { width: 44px; height: 44px; object-fit: contain; background: #fff; border-radius: 8px; border: 1px solid var(--line); }
+  tr.prod .title-in { font: 600 15px var(--sans); border: 1px solid transparent; background: transparent; padding: 6px 8px; border-radius: 6px; min-width: 260px; color: var(--espresso); }
+  tr.prod .title-in:hover, tr.prod .title-in:focus { border-color: var(--line); background: #fff; }
+  td input.cell, td select.cell { font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: #fff; width: 100%; color: var(--ink); }
+  td input.sku { font-family: ui-monospace, Menlo, monospace; font-size: 13px; letter-spacing: .02em; text-transform: uppercase; }
+  td input.price { max-width: 110px; }
+  td input.dirty, td select.dirty, .title-in.dirty { background: #FFF7E3 !important; border-color: #E0B24A !important; }
+  td input.bad { border-color: #A3401F; background: #FFF0EB; }
+  .err { color: #A3401F; font-size: 12px; display: block; margin-top: 3px; }
+  .status { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; font-weight: 600; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; background: #fff; }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: #4E8A5B; }
+  .status.draft i { background: #B9A898; }
+  .savebar { position: sticky; bottom: 0; z-index: 20; background: var(--espresso); color: var(--cream); margin-top: 20px; border-radius: 12px 12px 0 0; padding: 14px 20px; display: none; justify-content: space-between; align-items: center; }
+  .savebar.on { display: flex; }
+  .savebar .sbtn { background: transparent; color: var(--cream); border-color: rgba(255,255,255,.3); }
+  .savebar .sbtn.dark { background: var(--cream); color: var(--espresso); }
+  .card-box { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 24px 26px; margin-bottom: 18px; }
+  .card-box h3 { font-size: 26px; margin-bottom: 6px; }
+  .card-box p { margin: 6px 0; color: var(--muted); }
+  .issue { display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); align-items: center; flex-wrap: wrap; }
+  .issue code, .mono { font-family: ui-monospace, Menlo, monospace; font-size: 13px; background: var(--linen); padding: 3px 7px; border-radius: 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .f { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .f label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: grid; gap: 6px; }
+  .steps { counter-reset: s; display: grid; gap: 14px; margin: 14px 0 0; padding: 0; list-style: none; }
+  .steps li { counter-increment: s; position: relative; padding-left: 44px; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 30px; height: 30px; border-radius: 50%; background: var(--espresso); color: var(--cream); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .newrow td { background: #F0F7EF !important; }
+  @media (max-width: 860px) { .stats, .two, .f { grid-template-columns: 1fr 1fr; } .hide-m { display: none; } }
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <img src="https://cdn.shopify.com/s/files/1/1159/2972/files/logo-ambre-blends_175x.png" alt="Ambre Blends">
+  <nav><a href="index.html">View site</a><a href="shop.html" target="_blank">View shop ↗</a></nav>
+</div></div>
+
+<main class="wrap" style="padding-bottom:80px">
+  <div class="intro">
+    <div>
+      <span class="eyebrow">Demo · Catalog manager</span>
+      <h1>Products &amp; SKUs</h1>
+      <p>Every product and SKU from the current ambreblends.com store, loaded from its live Shopify feed. Change a SKU, price or size and press <b>Save</b>: the <a href="shop.html" target="_blank">shop page</a> updates right away. Edits are saved in this browser only, so you can't break anything.</p>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="sbtn" id="reset">Reset to live data</button>
+      <button class="sbtn dark" id="add-btn">+ Add product</button>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="tabs">
+    <button class="on" data-t="products">Products</button>
+    <button data-t="health">SKU health <span class="pill" id="issue-pill">0</span></button>
+    <button data-t="io">Bulk import / export</button>
+    <button data-t="shopify">How this works in Shopify</button>
+  </div>
+
+  <!-- PRODUCTS -->
+  <section class="panel on" id="p-products" style="padding:0">
+    <div class="card-box" id="add-form" style="display:none">
+      <h3>Add a product</h3>
+      <p>Give it a name, a scent and a category, then add one row per size. Each size needs its own SKU.</p>
+      <div class="f">
+        <label>Product name<input id="n-title" placeholder="e.g. Omega Skin Tonic"></label>
+        <label>Scent<select id="n-scent"></select></label>
+        <label>Category<select id="n-cat"></select></label>
+      </div>
+      <div class="f" style="grid-template-columns:1.4fr 1.4fr 1fr auto">
+        <label>Size / option<input id="n-label" placeholder="e.g. 1 oz"></label>
+        <label>SKU<input id="n-sku" class="mono" placeholder="e.g. OMG-TON-1OZ" style="text-transform:uppercase"></label>
+        <label>Price ($)<input id="n-price" type="number" min="0" step="0.01" placeholder="49"></label>
+        <label>&nbsp;<button class="sbtn" id="n-suggest" type="button">Suggest SKU</button></label>
+      </div>
+      <span class="err" id="n-err"></span>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="sbtn dark" id="n-save">Add product</button><button class="sbtn" id="n-cancel">Cancel</button>
+      </div>
+    </div>
+
+    <div class="row-tools">
+      <input class="grow" id="search" type="search" placeholder="Search by product name or SKU…">
+      <select id="fs"><option value="">All scents</option></select>
+      <select id="fc"><option value="">All categories</option></select>
+    </div>
+    <table>
+      <thead><tr><th style="width:38%">Product / size</th><th>SKU</th><th style="width:130px">Price</th><th class="hide-m" style="width:120px">Status</th><th style="width:110px"></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="savebar" id="savebar">
+      <span id="dirty-n">Unsaved changes</span>
+      <div style="display:flex;gap:8px"><button class="sbtn" id="discard">Discard</button><button class="sbtn dark" id="save">Save changes</button></div>
+    </div>
+  </section>
+
+  <!-- HEALTH -->
+  <section class="panel" id="p-health" style="padding:0"></section>
+
+  <!-- IMPORT / EXPORT -->
+  <section class="panel" id="p-io" style="padding:0">
+    <div class="two">
+      <div class="card-box">
+        <h3>Export to a spreadsheet</h3>
+        <p>Download every product, size, SKU and price as a CSV file. Open it in Excel or Google Sheets to review or edit many items at once. The columns use Shopify's import names (Handle, Variant SKU, Variant Price).</p>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="sbtn dark" id="export">Download CSV</button><button class="sbtn" id="copy-csv">Copy CSV</button></div>
+        <p style="font-size:13px">If the download is blocked in this preview, use Copy CSV and paste it into Google Sheets.</p>
+      </div>
+      <div class="card-box">
+        <h3>Import changes</h3>
+        <p>Upload the edited CSV. Rows are matched on <span class="mono">Variant SKU</span>, and new prices are applied. To rename a SKU, fill in the <span class="mono">New SKU</span> column. You'll see a preview before anything changes.</p>
+        <input type="file" id="import" accept=".csv,text/csv" style="margin-top:12px">
+      </div>
+    </div>
+    <div class="card-box" id="import-preview" style="display:none"></div>
+  </section>
+
+  <!-- SHOPIFY -->
+  <section class="panel" id="p-shopify" style="padding:0">
+    <div class="card-box">
+      <h3>The real store already runs on Shopify, and that's good news.</h3>
+      <p>This demo copies how Shopify Admin works, so the team won't need to learn anything new. In the redesigned store, the products, SKUs, prices, inventory and checkout stay in Shopify. Only the look of the site changes, through a new theme. Nothing here needs an extra paid tool.</p>
+    </div>
+    <div class="two">
+      <div class="card-box">
+        <h3>Change one SKU or price</h3>
+        <ol class="steps">
+          <li>Log in at <span class="mono">admin.shopify.com</span> (or the Shopify app on a phone).</li>
+          <li>Go to <b>Products</b> and click the product, e.g. <i>Ambre Mist</i>.</li>
+          <li>Under <b>Variants</b>, click the size (Small or Large).</li>
+          <li>Edit <b>SKU</b> (in <i>Inventory</i>) and <b>Price</b>, then press <b>Save</b>. The website updates instantly.</li>
+        </ol>
+      </div>
+      <div class="card-box">
+        <h3>Change many at once</h3>
+        <ol class="steps">
+          <li><b>Products</b> → select items → <b>Bulk edit</b>. You get a spreadsheet-style grid like the Products tab here.</li>
+          <li>Or <b>Products → Export</b> to CSV, edit in Excel/Sheets, then <b>Import</b> with “Overwrite products with matching handles”.</li>
+          <li>Give each staff member their own login under <b>Settings → Users</b>, with only Products permission if needed.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="card-box">
+      <h3>Recommended clean-up in the redesign</h3>
+      <p><b>1. Combine sizes into one product.</b> Today "Ambre Mist - Small" and "Ambre Mist - Large" are separate listings (134 in all). In the new store they become one product with a size picker (76 products), as in the shop demo. Every existing SKU stays the same.</p>
+      <p><b>2. Fix the duplicate SKUs</b> listed on the SKU health tab. A duplicate SKU can send the wrong item to wholesale, POS or inventory reports.</p>
+      <p><b>3. Agree on one SKU pattern for new products</b>, such as <span class="mono">SCENT-TYPE-SIZE</span> → <span class="mono">OMG-MST-LG</span>. Existing SKUs can stay as they are. Changing them is optional and should be checked against wholesale and retail-partner systems first.</p>
+    </div>
+  </section>
+</main>
+
+<script src="data/catalog.js"></script>
+<script src="assets/site.js"></script>
+<script>
+const { esc, money, img, SCENTS, CATEGORIES } = AB;
+let saved = AB.loadCatalog();
+let cat = JSON.parse(JSON.stringify(saved));
+const live = JSON.parse(JSON.stringify(window.AMBRE_CATALOG));
+
+// ---------- SKU convention ----------
+const SC = { Ambre: 'AMB', Omega: 'OMG', Alpha: 'ALP', Invoke: 'INV', Solace: 'SOL', Unmasque: 'UNM', Ahnu: 'AHN' };
+const TC = { oil: 'OIL', solid: 'SLD', mist: 'MST', cream: 'CRM', deodorant: 'DEO', tonic: 'TON', renewal: 'RNW', beard: 'BRD', mens: 'MEN', soap: 'SOP', travel: 'TRV' };
+function sizeCode(label) {
+  const l = (label || '').toLowerCase();
+  const m = l.match(/(\d+(?:\.\d+)?)\s*(oz|ml)/);
+  if (/refillable case/.test(l)) return 'CASE';
+  if (/sample/.test(l)) return 'SMP';
+  if (/refill/.test(l)) return 'RFL';
+  if (/pump/.test(l)) return 'PMP';
+  if (/full/.test(l)) return 'SET';
+  if (/small|travel/.test(l)) return 'SM';
+  if (/large/.test(l)) return 'LG';
+  if (m) return m[1].replace('.', '') + m[2].toUpperCase();
+  if (/^\$?\d+/.test(l)) return l.replace(/[^\d]/g, '').replace(/00$/, '');
+  return '';
+}
+function typeCode(p) {
+  if (TC[p.type]) return TC[p.type];
+  const words = p.title.replace(/Ambre Blends|Ambre|Essence/gi, '').match(/[A-Za-z]+/g) || ['ITEM'];
+  return words.slice(0, 2).map(w => w.slice(0, 3)).join('').toUpperCase();
+}
+function suggestSku(p, v) {
+  const sc = SC[p.scent] || (p.type === 'single' ? 'AB' : 'EF');
+  return [sc, typeCode(p), sizeCode(v.label)].filter(Boolean).join('-');
+}
+
+// ---------- validation ----------
+function allVariants(c = cat) { return c.flatMap(p => p.variants.map(v => ({ p, v }))); }
+function skuCounts(c = cat) { const m = {}; allVariants(c).forEach(({ v }) => { const k = (v.sku || '').toUpperCase(); if (k) m[k] = (m[k] || 0) + 1; }); return m; }
+function skuError(sku, counts) {
+  if (!sku) return 'SKU is required';
+  if (!/^[A-Za-z0-9-]+$/.test(sku)) return 'Use letters, numbers and dashes only';
+  if (counts[sku.toUpperCase()] > 1) return 'Duplicate: another item uses this SKU';
+  return '';
+}
+function issues(c = cat) {
+  const counts = skuCounts(c), out = [];
+  allVariants(c).forEach(({ p, v }) => {
+    const e = skuError(v.sku, counts);
+    if (e) out.push({ p, v, kind: e.startsWith('Duplicate') ? 'dup' : 'invalid', msg: e });
+    else if (v.sku !== v.sku.toUpperCase()) out.push({ p, v, kind: 'case', msg: 'Mixed upper/lower case' });
+  });
+  return out;
+}
+
+// ---------- render ----------
+function stats() {
+  const iss = issues(), dupSkus = new Set(iss.filter(i => i.kind === 'dup').map(i => i.v.sku.toUpperCase()));
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><small>Products</small><b>${cat.length}</b></div>
+    <div class="stat"><small>Sizes / SKUs</small><b>${allVariants().length}</b></div>
+    <div class="stat ${dupSkus.size ? 'warn' : ''}"><small>Duplicate SKUs</small><b>${dupSkus.size}</b></div>
+    <div class="stat ${iss.length ? 'warn' : ''}"><small>SKU issues</small><b>${iss.length}</b></div>`;
+  document.getElementById('issue-pill').textContent = iss.length;
+  document.getElementById('issue-pill').style.display = iss.length ? '' : 'none';
+}
+
+const filters = { q: '', s: '', c: '' };
+function rows() {
+  const counts = skuCounts();
+  const q = filters.q.toLowerCase();
+  const list = cat.map((p, pi) => ({ p, pi })).filter(({ p }) =>
+    (!filters.s || (filters.s === '-' ? !p.scent : p.scent === filters.s)) && (!filters.c || p.category === filters.c) &&
+    (!q || (p.title + ' ' + p.variants.map(v => v.sku).join(' ')).toLowerCase().includes(q)));
+  const orig = id => saved.find(x => x.id === id);
+  document.getElementById('rows').innerHTML = list.map(({ p, pi }) => {
+    const o = orig(p.id);
+    const vr = p.variants.map((v, vi) => {
+      const ov = o && o.variants[vi], err = skuError(v.sku, counts);
+      const d = k => (!ov || ov[k] !== v[k]) ? 'dirty' : '';
+      return `<tr class="${!ov ? 'newrow' : ''}">
+        <td style="padding-left:70px"><input class="cell ${d('label')}" data-p="${pi}" data-v="${vi}" data-k="label" value="${esc(v.label)}"></td>
+        <td><input class="cell sku ${d('sku')} ${err ? 'bad' : ''}" data-p="${pi}" data-v="${vi}" data-k="sku" value="${esc(v.sku)}" spellcheck="false">
+          ${err ? `<span class="err">${err}</span>` : ''}</td>
+        <td><input class="cell price ${d('price')}" type="number" min="0" step="0.01" data-p="${pi}" data-v="${vi}" data-k="price" value="${v.price}"></td>
+        <td class="hide-m"></td>
+        <td><button class="sbtn sm danger" data-del="${pi}:${vi}" title="Remove this size">Remove</button></td></tr>`;
+    }).join('');
+    return `<tr class="prod"><td colspan="3"><div class="pt">
+        ${p.image ? `<img src="${img(p.image, 120)}" alt="">` : '<img alt="">'}
+        <input class="title-in ${o && o.title === p.title ? '' : 'dirty'}" data-p="${pi}" data-k="title" value="${esc(p.title)}">
+        <span style="font-size:12.5px;color:var(--muted)">${p.scent ? `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${SCENTS[p.scent].color};margin-right:5px"></span>${p.scent} · ` : ''}${CATEGORIES[p.category] || p.category}</span>
+      </div></td>
+      <td class="hide-m"><button class="status ${p.status === 'draft' ? 'draft' : ''}" data-status="${pi}"><i></i>${p.status === 'draft' ? 'Hidden' : 'Active'}</button></td>
+      <td><button class="sbtn sm" data-addv="${pi}">+ Size</button></td></tr>${vr}`;
+  }).join('') || '<tr><td colspan="5" class="empty">No products match.</td></tr>';
+  bind();
+}
+function bind() {
+  document.querySelectorAll('#rows input').forEach(i => i.onchange = () => {
+    const p = cat[i.dataset.p];
+    if (i.dataset.k === 'title') p.title = i.value.trim();
+    else {
+      let val = i.value.trim();
+      if (i.dataset.k === 'sku') val = val.toUpperCase();
+      if (i.dataset.k === 'price') val = Math.max(0, Number(val) || 0);
+      p.variants[i.dataset.v][i.dataset.k] = val;
+    }
+    refresh();
+  });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    const [pi, vi] = b.dataset.del.split(':').map(Number);
+    if (cat[pi].variants.length === 1) {
+      if (!(await AB.ask(`Remove "${cat[pi].title}" entirely?`, 'Remove'))) return;
+      cat.splice(pi, 1);
+    } else cat[pi].variants.splice(vi, 1);
+    refresh();
+  });
+  document.querySelectorAll('[data-addv]').forEach(b => b.onclick = () => {
+    const p = cat[b.dataset.addv];
+    const v = { label: 'New size', sku: '', price: 0 };
+    p.variants.push(v); refresh();
+  });
+  document.querySelectorAll('[data-status]').forEach(b => b.onclick = () => {
+    const p = cat[b.dataset.status]; p.status = p.status === 'draft' ? 'active' : 'draft'; refresh();
+  });
+}
+function dirtyCount() {
+  return JSON.stringify(cat) === JSON.stringify(saved) ? 0 : 1;
+}
+function refresh() {
+  stats(); rows(); health();
+  const bar = document.getElementById('savebar');
+  bar.classList.toggle('on', !!dirtyCount());
+}
+
+// ---------- health ----------
+function health() {
+  const iss = issues();
+  const prefixes = {};
+  allVariants().forEach(({ p, v }) => {
+    if (!p.scent) return;
+    const sku = v.sku.toUpperCase(), name = p.scent.toUpperCase();
+    // Which abbreviation of the scent name does this SKU use?
+    let best = p.scent === 'Omega' && sku.startsWith('OMG') ? 'OMG' : '';
+    for (let n = name.length; n >= 2 && !best; n--) { if (sku.includes(name.slice(0, n))) { best = name.slice(0, n); break; } }
+    if (!best && p.scent === 'Ambre' && /AM/.test(sku)) best = 'AM';
+    if (!best && p.scent === 'Omega' && /OMG/.test(sku)) best = 'OMG';
+    (prefixes[p.scent] = prefixes[p.scent] || {})[best || '?'] = 1;
+  });
+  const dupGroups = {};
+  iss.filter(i => i.kind === 'dup').forEach(i => (dupGroups[i.v.sku.toUpperCase()] = dupGroups[i.v.sku.toUpperCase()] || []).push(i));
+  document.getElementById('p-health').innerHTML = `
+    <div class="card-box">
+      <h3>${Object.keys(dupGroups).length ? 'Fix these first: duplicate SKUs' : 'No duplicate SKUs 🎉'}</h3>
+      <p>Two different products sharing a SKU can mix up inventory counts, wholesale orders and sales reports.</p>
+      ${Object.entries(dupGroups).map(([sku, list]) => `<div class="issue"><code>${esc(sku)}</code> is used by
+        ${list.map(i => `<b>${esc(i.p.title)}</b> (${esc(i.v.label)})`).join(' and ')}
+        <span style="margin-left:auto;display:flex;gap:6px">${list.slice(1).map(i => {
+          const sug = suggestSku(i.p, i.v);
+          return `<button class="sbtn sm" data-fix="${cat.indexOf(i.p)}:${i.p.variants.indexOf(i.v)}:${sug}">Change ${esc(i.p.scent || i.p.title)} to ${sug}</button>`;
+        }).join('')}</span></div>`).join('')}
+    </div>
+    ${iss.filter(i => i.kind !== 'dup').length ? `<div class="card-box"><h3>Other things to tidy</h3>
+      ${iss.filter(i => i.kind !== 'dup').map(i => `<div class="issue"><b>${esc(i.p.title)}</b> · ${esc(i.v.label)} <code>${esc(i.v.sku || '(blank)')}</code> <span style="color:var(--muted)">${i.msg}</span></div>`).join('')}</div>` : ''}
+    <div class="card-box">
+      <h3>The same scent is written different ways</h3>
+      <p>Not broken, but it makes SKUs hard to guess and search. For example, Ambre items start with AM, AMB or AMBRE. Use the table below to pick one code per scent for <i>new</i> products.</p>
+      <table style="margin-top:14px"><thead><tr><th>Scent</th><th>Codes in use today</th><th>Suggested code</th></tr></thead><tbody>
+        ${Object.keys(SC).map(s => `<tr><td><b>${s}</b></td><td><div class="chips">${Object.keys(prefixes[s] || {}).map(x => `<code class="mono">${x}</code>`).join('')}</div></td><td><code class="mono">${SC[s]}</code></td></tr>`).join('')}
+      </tbody></table>
+      <p style="margin-top:16px">Suggested pattern: <span class="mono">SCENT-TYPE-SIZE</span>, e.g. <span class="mono">${suggestSku({ scent: 'Omega', type: 'mist' }, { label: 'Large' })}</span>, <span class="mono">${suggestSku({ scent: 'Ahnu', type: 'tonic' }, { label: '4 oz' })}</span>. The <b>Suggest SKU</b> button on new products follows it.</p>
+    </div>`;
+  document.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => {
+    const [pi, vi, sku] = b.dataset.fix.split(':');
+    cat[pi].variants[vi].sku = sku; refresh();
+    AB.toast('SKU changed. Press "Save changes" on the Products tab to keep it.');
+  });
+}
+
+// ---------- add product ----------
+const nScent = document.getElementById('n-scent'), nCat = document.getElementById('n-cat');
+nScent.innerHTML = '<option value="">No scent / multi</option>' + Object.keys(SCENTS).map(s => `<option>${s}</option>`).join('');
+nCat.innerHTML = Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+document.getElementById('fs').innerHTML += Object.keys(SCENTS).map(s => `<option>${s}</option>`).join('') + '<option value="-">No scent</option>';
+document.getElementById('fc').innerHTML += Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+const addForm = document.getElementById('add-form');
+document.getElementById('add-btn').onclick = () => { addForm.style.display = ''; document.getElementById('n-title').focus(); showTab('products'); };
+document.getElementById('n-cancel').onclick = () => addForm.style.display = 'none';
+function draftProduct() {
+  const title = document.getElementById('n-title').value.trim();
+  const guess = Object.entries({ oil: /oil essence/i, solid: /solid/i, mist: /mist/i, cream: /cream/i, deodorant: /deodorant/i, tonic: /tonic/i, renewal: /renewal/i, beard: /beard/i, soap: /soap/i, travel: /travel/i, mens: /men/i })
+    .find(([, r]) => r.test(title));
+  return { title, scent: nScent.value || null, category: nCat.value, type: guess ? guess[0] : 'single' };
+}
+document.getElementById('n-suggest').onclick = () => {
+  const p = draftProduct();
+  let s = suggestSku(p, { label: document.getElementById('n-label').value });
+  const counts = skuCounts(); let n = 2, base = s;
+  while (counts[s]) s = base + '-' + n++;
+  document.getElementById('n-sku').value = s;
+};
+document.getElementById('n-save').onclick = () => {
+  const p = draftProduct(), err = document.getElementById('n-err');
+  const v = { label: document.getElementById('n-label').value.trim() || 'Standard', sku: document.getElementById('n-sku').value.trim().toUpperCase(), price: Number(document.getElementById('n-price').value) };
+  const e = !p.title ? 'Give the product a name' : skuError(v.sku, Object.assign(skuCounts(), { [v.sku]: (skuCounts()[v.sku] || 0) + 1 })) || (!(v.price > 0) ? 'Enter a price' : '');
+  if (e) { err.textContent = e; return; }
+  err.textContent = '';
+  const id = (p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString(36)).replace(/^-/, '');
+  const scentImg = p.scent && (cat.find(x => x.scent === p.scent && x.type === p.type) || cat.find(x => x.scent === p.scent));
+  cat.unshift({ id, ...p, typeName: '', image: scentImg ? scentImg.image : '', description: '', status: 'active', variants: [v] });
+  addForm.style.display = 'none';
+  ['n-title', 'n-label', 'n-sku', 'n-price'].forEach(i => document.getElementById(i).value = '');
+  filters.q = ''; document.getElementById('search').value = '';
+  refresh(); AB.toast('Added. Press "Save changes" to publish it to the shop demo.');
+};
+
+// ---------- save / discard / reset ----------
+document.getElementById('save').onclick = () => {
+  const bad = issues().filter(i => i.kind === 'invalid');
+  if (bad.length) { AB.toast('Fix the highlighted SKUs before saving.'); return; }
+  AB.saveCatalog(cat); saved = JSON.parse(JSON.stringify(cat)); refresh();
+  AB.toast('Saved. Open the shop page to see your changes.');
+};
+document.getElementById('discard').onclick = () => { cat = JSON.parse(JSON.stringify(saved)); refresh(); };
+document.getElementById('reset').onclick = async () => {
+  if (!(await AB.ask('Throw away every edit made in this browser and reload the live store data?', 'Reset'))) return;
+  AB.resetCatalog(); saved = JSON.parse(JSON.stringify(live)); cat = JSON.parse(JSON.stringify(live)); refresh();
+};
+document.getElementById('search').oninput = e => { filters.q = e.target.value; rows(); };
+document.getElementById('fs').onchange = e => { filters.s = e.target.value; rows(); };
+document.getElementById('fc').onchange = e => { filters.c = e.target.value; rows(); };
+window.addEventListener('beforeunload', e => { if (dirtyCount()) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- CSV ----------
+function csvCell(s) { s = String(s ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function buildCSV() {
+  const head = ['Handle', 'Title', 'Scent', 'Category', 'Option1 Name', 'Option1 Value', 'Variant SKU', 'New SKU', 'Variant Price', 'Status'];
+  const lines = [head.join(',')];
+  cat.forEach(p => p.variants.forEach(v => lines.push([v.shopifyHandle || p.id, p.title, p.scent || '', CATEGORIES[p.category] || '', 'Size', v.label, v.sku, '', Number(v.price).toFixed(2), p.status].map(csvCell).join(','))));
+  return lines.join('\n');
+}
+document.getElementById('copy-csv').onclick = async () => {
+  try { await navigator.clipboard.writeText(buildCSV()); AB.toast('CSV copied. Paste it into a blank Google Sheet or Excel file.'); }
+  catch (e) { AB.toast('Copy was blocked by the browser. Try Download CSV instead.'); }
+};
+document.getElementById('export').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buildCSV()], { type: 'text/csv' }));
+  a.download = 'ambre-blends-skus.csv'; a.click();
+};
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+document.getElementById('import').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  const [head, ...data] = parseCSV(await file.text());
+  const col = n => head.findIndex(h => h.trim().toLowerCase() === n.toLowerCase());
+  const iSku = col('Variant SKU') >= 0 ? col('Variant SKU') : col('SKU'), iNew = col('New SKU'), iPrice = col('Variant Price') >= 0 ? col('Variant Price') : col('Price');
+  const box = document.getElementById('import-preview'); box.style.display = '';
+  if (iSku < 0) { box.innerHTML = '<h3>Couldn’t read that file</h3><p>It needs a "Variant SKU" column. Download the CSV above to get the right layout.</p>'; return; }
+  const changes = [], missing = [];
+  data.forEach(r => {
+    const sku = (r[iSku] || '').trim().toUpperCase(); if (!sku) return;
+    const handle = col('Handle') >= 0 ? (r[col('Handle')] || '').trim() : '';
+    const same = allVariants().filter(({ v }) => v.sku.toUpperCase() === sku);
+    const hit = same.find(({ p, v }) => handle && (v.shopifyHandle === handle || p.id === handle)) || same[0];
+    if (!hit) { missing.push(sku); return; }
+    const price = iPrice >= 0 && r[iPrice] !== '' ? Number(String(r[iPrice]).replace(/[$,]/g, '')) : hit.v.price;
+    const ns = iNew >= 0 ? (r[iNew] || '').trim().toUpperCase() : '';
+    if (price !== hit.v.price || (ns && ns !== sku)) changes.push({ hit, price, ns });
+  });
+  box.innerHTML = `<h3>${changes.length} change${changes.length === 1 ? '' : 's'} found</h3>
+    ${missing.length ? `<p>${missing.length} SKU(s) in the file weren't found and will be skipped: ${missing.slice(0, 8).map(m => `<code class="mono">${esc(m)}</code>`).join(' ')}</p>` : ''}
+    ${changes.length ? `<table style="margin:14px 0"><thead><tr><th>Product</th><th>SKU</th><th>Price</th></tr></thead><tbody>
+      ${changes.map(c => `<tr><td>${esc(c.hit.p.title)} · ${esc(c.hit.v.label)}</td>
+        <td><code class="mono">${esc(c.hit.v.sku)}</code>${c.ns ? ` → <code class="mono">${esc(c.ns)}</code>` : ''}</td>
+        <td>${c.price !== c.hit.v.price ? `${money(c.hit.v.price)} → <b>${money(c.price)}</b>` : money(c.price)}</td></tr>`).join('')}
+      </tbody></table><button class="sbtn dark" id="apply-import">Apply changes</button>` : '<p>Nothing to change: the file matches the current catalog.</p>'}`;
+  const ap = document.getElementById('apply-import');
+  if (ap) ap.onclick = () => {
+    changes.forEach(c => { c.hit.v.price = c.price; if (c.ns) c.hit.v.sku = c.ns; });
+    box.style.display = 'none'; e.target.value = ''; showTab('products'); refresh();
+    AB.toast(changes.length + ' changes applied. Review them, then press "Save changes".');
+  };
+};
+
+// ---------- tabs ----------
+function showTab(t) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+if (location.hash) showTab(location.hash.slice(1));
+refresh();
+</script>
+</body>
+</html>
