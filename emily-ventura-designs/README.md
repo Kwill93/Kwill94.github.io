@@ -6,7 +6,7 @@ A static four-page site for Emily Ventura Designs (wedding planner + designer). 
 |---|---|---|
 | Home | `index.html` | One screen, no scrolling: centered masthead and one big photo with her tagline |
 | Portfolio | `portfolio.html` | All 34 photos in an even grid (click to enlarge); compact contact strip at the bottom |
-| About | `about.html` | Meet Emily: one photo and a two-sentence intro |
+| About | `about.html` | Meet Emily: a two-sentence intro, text only |
 | Contact | `contact.html` | Email, phone, Instagram, location. No form. |
 
 ## Brand

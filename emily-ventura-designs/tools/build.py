@@ -220,11 +220,10 @@ contact += footer()
 
 # --------------------------------------------------------------------------- about
 about = head("About — Emily Ventura Designs",
-             "Meet Emily Ventura, wedding planner and designer based in Bloomington, Indiana.", "w05.webp")
+             "Meet Emily Ventura, wedding planner and designer based in Bloomington, Indiana.", "w30.webp")
 about += "<body>\n" + masthead("about")
-about += f"""<main class="contact-page about-page">
-  <div class="contact-page__img">{img('w05', 'A tiered wedding cake beside a grand staircase draped in flowers', eager=True)}</div>
-  <div class="contact-page__body">
+about += f"""<main class="about-solo">
+  <div class="about-solo__body">
     <span class="label label--cherry">Meet Emily</span>
     <h1 class="display">Hi, I'm Emily.</h1>
     <p class="intro__lede">Since 2016 I've been planning and designing weddings that feel unmistakably like the couple at the center of them &mdash; bold where it counts, effortless everywhere else.</p>

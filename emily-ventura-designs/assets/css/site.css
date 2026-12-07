@@ -423,11 +423,14 @@ footer .logo { width: 150px; }
   .contact__lines span { display: none; }
 }
 
-/* about page */
-.about-page .contact-page__body { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
-.about-page .display { margin-bottom: 28px; }
-.about-page .intro__lede { max-width: 26em; margin: 0 0 32px; }
-.about-page .link-line { margin-top: 14px; }
-@media (max-width: 900px) {
-  .about-page .contact-page__img { order: 0; }
+/* about page: text only, centred */
+.about-solo {
+  min-height: calc(100vh - 280px); min-height: calc(100svh - 280px);
+  display: grid; place-items: center;
+  padding: clamp(40px, 7vw, 110px) var(--gutter) clamp(80px, 10vw, 140px);
+  text-align: center;
 }
+.about-solo__body { max-width: 640px; display: flex; flex-direction: column; align-items: center; }
+.about-solo .display { font-size: clamp(40px, 5.4vw, 80px); margin: 18px 0 30px; }
+.about-solo .intro__lede { margin: 0 0 32px; font-size: clamp(21px, 2.1vw, 28px); }
+.about-solo .link-line { margin-top: 26px; }
