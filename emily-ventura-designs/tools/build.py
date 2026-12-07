@@ -55,7 +55,7 @@ def masthead(current):
     <span>Wedding Planner + Designer</span>
   </a>
   <nav class="right" aria-label="Secondary">
-    <a href="portfolio.html#about">About</a>
+    <a href="about.html"{cur('about')}>About</a>
     <a href="contact.html"{cur('contact')}>Contact</a>
     <a class="ig" href="{INSTAGRAM}" target="_blank" rel="noopener" aria-label="Emily Ventura Designs on Instagram">{IG_SVG}</a>
   </nav>
@@ -80,7 +80,7 @@ def footer():
     return f"""<footer>
   <img class="logo" src="assets/img/logo-wine.webp" alt="Emily Ventura — Est. 2016 — Iconic Weddings" width="800" height="340" loading="lazy">
   <nav aria-label="Footer">
-    <a href="index.html">Home</a><a href="portfolio.html">Portfolio</a><a href="contact.html">Contact</a><a href="{INSTAGRAM}" target="_blank" rel="noopener">Instagram</a>
+    <a href="index.html">Home</a><a href="portfolio.html">Portfolio</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="{INSTAGRAM}" target="_blank" rel="noopener">Instagram</a>
   </nav>
   <span>&copy; <span id="yr">2026</span> Emily Ventura Designs</span>
 </footer>
@@ -160,6 +160,7 @@ P = {  # alt text for each portfolio image
 }
 # Orderly rows: every row shares one height and one set of edges.
 ROWS = [
+    ("g-full", ["w22"]),
     ("g-trio", ["w19", "w06", "w28"]),
     ("g-duo land", ["w25", "w04"]),
     ("g-duo port", ["w34", "w32"]),
@@ -176,7 +177,7 @@ ROWS = [
     ("g-duo land", ["w15", "w01"]),
     ("g-trio", ["w03", "w07", "w16"]),
 ]
-assert sorted(["w22"] + [n for _, ns in ROWS for n in ns]) == sorted(P), "every photo used exactly once"
+assert sorted([n for _, ns in ROWS for n in ns]) == sorted(P), "every photo used exactly once"
 SIZES = {"g-full": "100vw", "g-duo": "(max-width: 900px) 100vw, 50vw", "g-trio": "(max-width: 900px) 50vw, 33vw"}
 
 rows = []
@@ -190,14 +191,6 @@ port = head("Portfolio — Emily Ventura Designs",
 port += "<body>\n" + masthead("portfolio")
 port += f"""<main>
 <section class="gallery" aria-label="Wedding photographs">
-  <div class="g-row g-intro">
-    <div class="intro" id="about">
-      <span class="label label--cherry">Meet Emily</span>
-      <p class="intro__lede">Hi, I'm Emily. Since 2016 I've been planning and designing weddings that feel unmistakably like the couple at the center of them &mdash; bold where it counts, effortless everywhere else.</p>
-      <p class="label">At home in Bloomington, Indiana. Planning parties everywhere.</p>
-    </div>
-    <figure>{img('w22', P['w22'], sizes='(max-width: 900px) 100vw, 66vw', full=True)}</figure>
-  </div>
 {chr(10).join(rows)}
 </section>
 </main>
@@ -225,13 +218,30 @@ contact += f"""<main class="contact-page">
 """
 contact += footer()
 
+# --------------------------------------------------------------------------- about
+about = head("About — Emily Ventura Designs",
+             "Meet Emily Ventura, wedding planner and designer based in Bloomington, Indiana.", "w05.webp")
+about += "<body>\n" + masthead("about")
+about += f"""<main class="contact-page about-page">
+  <div class="contact-page__img">{img('w05', 'A tiered wedding cake beside a grand staircase draped in flowers', eager=True)}</div>
+  <div class="contact-page__body">
+    <span class="label label--cherry">Meet Emily</span>
+    <h1 class="display">Hi, I'm Emily.</h1>
+    <p class="intro__lede">Since 2016 I've been planning and designing weddings that feel unmistakably like the couple at the center of them &mdash; bold where it counts, effortless everywhere else.</p>
+    <p class="label">At home in Bloomington, Indiana. Planning parties everywhere.</p>
+    <a class="label link-line" href="contact.html">Let's talk</a>
+  </div>
+</main>
+"""
+about += footer()
+
 if __name__ == "__main__":
     import sys
     if "--noindex" in sys.argv:
         NOINDEX = True
-        home, port, contact = (s.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n<meta name="robots" content="noindex">\n', 1)
-                               for s in (home, port, contact))
+        home, port, contact, about = (s.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n<meta name="robots" content="noindex">\n', 1)
+                                      for s in (home, port, contact, about))
     out = Path(sys.argv[sys.argv.index("--out") + 1]) if "--out" in sys.argv else ROOT
-    for name, html in [("index.html", home), ("portfolio.html", port), ("contact.html", contact)]:
+    for name, html in [("index.html", home), ("portfolio.html", port), ("contact.html", contact), ("about.html", about)]:
         (out / name).write_text(html)
         print("wrote", out / name)

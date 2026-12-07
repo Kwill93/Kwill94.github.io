@@ -422,3 +422,12 @@ footer .logo { width: 150px; }
   .contact__lines { flex-direction: column; align-items: center; }
   .contact__lines span { display: none; }
 }
+
+/* about page */
+.about-page .contact-page__body { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.about-page .display { margin-bottom: 28px; }
+.about-page .intro__lede { max-width: 26em; margin: 0 0 32px; }
+.about-page .link-line { margin-top: 14px; }
+@media (max-width: 900px) {
+  .about-page .contact-page__img { order: 0; }
+}
