@@ -4,8 +4,8 @@ A static three-page site for Emily Ventura Designs (wedding planner + designer).
 
 | Page | File | What's on it |
 |---|---|---|
-| Home | `index.html` | Centered masthead, one big inset hero photo with her tagline, a three-row editorial collage with short captions, Meet Emily, services, inclusivity promise, contact block |
-| Portfolio | `portfolio.html` | All 34 photos in an orderly grid (full-width, pairs and trios with aligned edges); click any photo to see it uncropped (arrow keys / Esc) |
+| Home | `index.html` | One screen, no scrolling: centered masthead and one big photo with her tagline |
+| Portfolio | `portfolio.html` | Short Meet Emily blurb in the first row, then all 34 photos in an even grid (click to enlarge); compact contact strip at the bottom |
 | Contact | `contact.html` | Email, phone, Instagram, location. No form. |
 
 ## Brand
@@ -38,15 +38,13 @@ python3 -m http.server 8000
 
 ## Draft copy for Emily to review
 
-Her current site only had the tagline and the inclusivity statement. Everything below was drafted in her voice and needs her sign-off:
+Emily asked for a streamlined site with no fluff (2026-12-07), so the services section, the long About text and the home-page collage were removed. The only drafted wording left is:
 
-- **Home → Meet Emily:** the heading "Bold vision. Calm hands." and all three paragraphs.
-- **Home → services:** the three service names and descriptions ("Full-Service Planning", "Design + Creative Direction", "Celebrations Everywhere"). Swap these for her actual offerings or packages.
-- **Home:** "Let's plan a very good party." (The collage captions come from the layout reference Emily approved.)
-- **Portfolio intro:** one sentence, plus "Plan yours with Emily".
+- **Portfolio → Meet Emily:** "Hi, I'm Emily. Since 2016 I've been planning and designing weddings that feel unmistakably like the couple at the center of them — bold where it counts, effortless everywhere else."
+- **Bottom strip:** "Let's plan a very good party."
 - **Contact page:** "Let's talk about your party." plus its paragraph.
 
-These are taken verbatim from her current site and logo: the tagline, the Bloomington line, the inclusivity statement, "Est. 2016", "Iconic Weddings", and her email, phone and Instagram.
+Everything else is her own wording from her current site and logo.
 
 ## Still to collect from Emily
 

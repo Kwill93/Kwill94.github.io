@@ -55,7 +55,7 @@ def masthead(current):
     <span>Wedding Planner + Designer</span>
   </a>
   <nav class="right" aria-label="Secondary">
-    <a href="index.html#about"{cur('about')}>About</a>
+    <a href="portfolio.html#about">About</a>
     <a href="contact.html"{cur('contact')}>Contact</a>
     <a class="ig" href="{INSTAGRAM}" target="_blank" rel="noopener" aria-label="Emily Ventura Designs on Instagram">{IG_SVG}</a>
   </nav>
@@ -65,14 +65,13 @@ def masthead(current):
 
 def contact_block():
     return f"""<section class="contact" id="contact">
-  <span class="label reveal">Let's begin</span>
   <h2 class="display reveal">Let's plan a very good party.</h2>
   <div class="contact__lines reveal">
-    <a href="mailto:{EMAIL}">{EMAIL}</a>
-    <a href="tel:{PHONE_HREF}">{PHONE}</a>
+    <a href="mailto:{EMAIL}">{EMAIL}</a><span aria-hidden="true">·</span>
+    <a href="tel:{PHONE_HREF}">{PHONE}</a><span aria-hidden="true">·</span>
     <a href="{INSTAGRAM}" target="_blank" rel="noopener">{HANDLE}</a>
   </div>
-  <p class="label contact__note reveal">At home in Bloomington, Indiana &nbsp;·&nbsp; Planning parties everywhere</p>
+  <p class="contact__note reveal">We believe love deserves to be celebrated in every form.</p>
 </section>
 """
 
@@ -102,7 +101,7 @@ def img(name, alt, sizes="(max-width: 900px) 100vw, 50vw", eager=False, full=Fal
 # --------------------------------------------------------------------------- home
 home = head("Emily Ventura Designs — Wedding Planner + Designer",
             "Creator of iconic celebrations, unforgettable moments & very good parties. Wedding planning and design based in Bloomington, Indiana.")
-home += "<body>\n" + masthead("home")
+home += '<body class="home">\n' + masthead("home")
 home += f"""<main>
 <section class="hero" aria-label="Introduction">
   <div class="hero__frame">
@@ -115,75 +114,12 @@ home += f"""<main>
   </div>
 </section>
 
-<section class="collage" aria-label="A glimpse of our work">
-  <div class="c-row r1">
-    <figure class="a bw reveal">{img('w25', 'Guests dance around the newlyweds on a crowded dance floor', sizes='(max-width: 900px) 100vw, 50vw')}</figure>
-    <figure class="b lifted reveal">{img('w12', 'Candles glowing along a dark green serpentine table', sizes='(max-width: 900px) 60vw, 25vw')}</figure>
-    <div class="c-cap reveal"><span class="label">Weddings that feel like you &mdash; only better.</span><span class="rule"></span></div>
-    <figure class="c reveal">{img('w02', 'Two alpacas dressed in colorful tassels at a garden wedding', sizes='(max-width: 900px) 40vw, 25vw')}</figure>
-  </div>
-
-  <div class="c-row r2">
-    <figure class="a reveal">{img('w15', 'Guests gathered for a ceremony in a wooded clearing', sizes='(max-width: 900px) 50vw, 25vw')}</figure>
-    <figure class="b reveal">{img('w34', 'A groom in a pink suit cheers by the lake', sizes='(max-width: 900px) 50vw, 25vw')}</figure>
-    <div class="c-cap reveal"><span class="label">Thoughtful details, unexpected moments.</span><span class="rule"></span></div>
-    <figure class="c reveal">{img('w06', 'A couple walks hand in hand across a sunlit lawn', sizes='(max-width: 900px) 100vw, 50vw')}</figure>
-  </div>
-
-  <div class="c-row r3">
-    <figure class="a bw reveal">{img('w23', 'Guests toast over a candlelit tablescape', sizes='(max-width: 900px) 100vw, 60vw')}</figure>
-    <div class="statement reveal">
-      <p class="italic">A planner for people who love a really good party.</p>
-      <a class="label link-line" href="portfolio.html">View portfolio</a>
-    </div>
-  </div>
-</section>
-
-<section class="about" id="about">
-  <div class="about__img reveal">{img('w33', 'Wedding invitation suite styled with ribbon and spring flowers', sizes='(max-width: 900px) 100vw, 45vw')}</div>
-  <div>
-    <span class="label label--cherry reveal">Meet Emily</span>
-    <h2 class="display reveal">Bold vision.<br>Calm hands.</h2>
-    <p class="reveal">Since 2016 I've been planning and designing weddings that feel unmistakably like the people at the center of them &mdash; bold where it counts, effortless everywhere else.</p>
-    <p class="reveal">I believe the best celebrations are equal parts beauty and fun. So while I'm obsessing over the florals, the lighting and the flow of the night, I'm also making sure there's a dance floor worth remembering and a couple who actually gets to enjoy it.</p>
-    <p class="reveal">From the first idea to the last song, I take care of the details, the vendors and the hundred tiny decisions, so all you have to do is show up and celebrate.</p>
-    <p class="signature reveal">&mdash; Emily</p>
-  </div>
-</section>
-
-<section class="services" aria-labelledby="services-title">
-  <div class="services__inner">
-    <div class="services__head">
-      <span class="label label--cherry reveal">What I do</span>
-      <h2 class="display reveal" id="services-title">Planning + Design</h2>
-    </div>
-    <div class="services__grid">
-      <article class="service reveal">
-        <span class="italic">One</span>
-        <h3>Full-Service Planning</h3>
-        <p>From your very first venue tour to the final send-off: budgets, timelines, vendor curation, guest experience and every detail in between, handled from start to finish.</p>
-      </article>
-      <article class="service reveal">
-        <span class="italic">Two</span>
-        <h3>Design + Creative Direction</h3>
-        <p>A complete visual story for your day, with florals, color, tablescapes, paper and lighting, all designed to feel personal, cohesive and a little unexpected.</p>
-      </article>
-      <article class="service reveal">
-        <span class="italic">Three</span>
-        <h3>Celebrations Everywhere</h3>
-        <p>Based in Indiana and planning wherever the party takes us, from city ballrooms to garden estates to destination weekends, plus the welcome dinners and rehearsals around them.</p>
-      </article>
-    </div>
-  </div>
-</section>
-
-<section class="values">
-  <span class="label label--cherry reveal">Our promise</span>
-  <p class="italic reveal">We believe love deserves to be celebrated in every form. Inclusivity is at the heart of what we do, and we're proud to create welcoming spaces where every couple feels seen, valued, and celebrated.</p>
-</section>
 </main>
+<script src="assets/js/site.js" defer></script>
+</body>
+</html>
 """
-home += contact_block() + footer()
+
 
 # --------------------------------------------------------------------------- portfolio
 P = {  # alt text for each portfolio image
@@ -224,7 +160,6 @@ P = {  # alt text for each portfolio image
 }
 # Orderly rows: every row shares one height and one set of edges.
 ROWS = [
-    ("g-full", ["w22"]),
     ("g-trio", ["w19", "w06", "w28"]),
     ("g-duo land", ["w25", "w04"]),
     ("g-duo port", ["w34", "w32"]),
@@ -241,7 +176,7 @@ ROWS = [
     ("g-duo land", ["w15", "w01"]),
     ("g-trio", ["w03", "w07", "w16"]),
 ]
-assert sorted(n for _, ns in ROWS for n in ns) == sorted(P), "every photo used exactly once"
+assert sorted(["w22"] + [n for _, ns in ROWS for n in ns]) == sorted(P), "every photo used exactly once"
 SIZES = {"g-full": "100vw", "g-duo": "(max-width: 900px) 100vw, 50vw", "g-trio": "(max-width: 900px) 50vw, 33vw"}
 
 rows = []
@@ -254,14 +189,16 @@ port = head("Portfolio — Emily Ventura Designs",
             "A collection of weddings and celebrations planned and designed by Emily Ventura Designs.", "w22.webp")
 port += "<body>\n" + masthead("portfolio")
 port += f"""<main>
-<section class="page-head">
-  <span class="label label--cherry">Selected work</span>
-  <h1 class="display">Portfolio</h1>
-  <p class="italic">Ballrooms and backyards, city weekends and island ceremonies &mdash; and a couple of alpacas along the way.</p>
-</section>
 <section class="gallery" aria-label="Wedding photographs">
+  <div class="g-row g-intro">
+    <div class="intro" id="about">
+      <span class="label label--cherry">Meet Emily</span>
+      <p class="intro__lede">Hi, I'm Emily. Since 2016 I've been planning and designing weddings that feel unmistakably like the couple at the center of them &mdash; bold where it counts, effortless everywhere else.</p>
+      <p class="label">At home in Bloomington, Indiana. Planning parties everywhere.</p>
+    </div>
+    <figure>{img('w22', P['w22'], sizes='(max-width: 900px) 100vw, 66vw', full=True)}</figure>
+  </div>
 {chr(10).join(rows)}
-  <div class="gallery-end"><a class="label link-line" href="contact.html">Plan yours with Emily</a></div>
 </section>
 </main>
 """
