@@ -1,0 +1,113 @@
+
+<main class="quote-page">
+<section class="quote-wrap">
+  <div class="wrap quote-grid">
+    <div class="quote-side reveal">
+      <span class="eyebrow">Free quote</span>
+      <h1>Let's talk about your yard.</h1>
+      <p class="lede">Three quick steps, about two minutes. A Fine Touch expert will follow up the way you prefer.</p>
+      <ul class="checks one">
+        <li>No-pressure, free estimates</li>
+        <li>Fast replies, even in busy season</li>
+        <li>Financing up to $500,000</li>
+      </ul>
+      <div class="side-call">
+        <span>Prefer to talk?</span>
+        <a href="{{TEL}}">{{PHONE}}</a>
+        <small>12175 Visionary Way, Suite 929 · Fishers, IN 46038</small>
+      </div>
+      <img class="side-photo" src="assets/img/hero-firepit-seating.webp" alt="Curved stone seating wall and fire pit" loading="lazy">
+    </div>
+
+    <div class="form-card reveal">
+      <p class="demo-note" role="note"><b>Concept demo:</b> this form shows the new flow. It doesn't send or store anything.</p>
+
+      <ol class="progress" aria-label="Form progress">
+        <li class="active"><span>1</span>Services</li>
+        <li><span>2</span>Contact</li>
+        <li><span>3</span>Details</li>
+      </ol>
+
+      <form id="quote-form" novalidate>
+        <fieldset class="step-panel active" data-step="1">
+          <legend>Which services are you interested in?</legend>
+          <div class="svc-pick">
+            <label><input type="checkbox" name="services" value="Mowing"><span><i>🌱</i>Mowing</span></label>
+            <label><input type="checkbox" name="services" value="Landscaping"><span><i>🌿</i>Landscaping</span></label>
+            <label><input type="checkbox" name="services" value="Patio/Outdoor Living"><span><i>🧱</i>Patio / Outdoor Living</span></label>
+            <label><input type="checkbox" name="services" value="Lawn/Turf Care"><span><i>🌾</i>Lawn / Turf Care</span></label>
+            <label><input type="checkbox" name="services" value="Property Maintenance"><span><i>✂️</i>Property Maintenance</span></label>
+            <label><input type="checkbox" name="services" value="Outdoor Lighting"><span><i>💡</i>Outdoor Lighting</span></label>
+            <label><input type="checkbox" name="services" value="Other"><span><i>➕</i>Other</span></label>
+          </div>
+          <p class="err" data-for="services">Pick at least one service.</p>
+          <div class="form-nav"><span></span><button type="button" class="btn btn-forest next">Next <span class="arrow">→</span></button></div>
+        </fieldset>
+
+        <fieldset class="step-panel" data-step="2">
+          <legend>How can we reach you?</legend>
+          <div class="fields">
+            <label>First name<input name="first" required autocomplete="given-name"></label>
+            <label>Last name<input name="last" required autocomplete="family-name"></label>
+            <label>Email<input name="email" type="email" required autocomplete="email"></label>
+            <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
+            <label class="full">Street address<input name="street" required autocomplete="address-line1"></label>
+            <label>City<input name="city" required autocomplete="address-level2"></label>
+            <div class="pair">
+              <label>State<input name="state" value="IN" required autocomplete="address-level1" maxlength="2"></label>
+              <label>ZIP<input name="zip" required inputmode="numeric" autocomplete="postal-code" maxlength="10"></label>
+            </div>
+          </div>
+          <p class="err" data-for="contact">Please fill in every field (with a valid email).</p>
+          <div class="form-nav"><button type="button" class="btn btn-line prev">← Back</button><button type="button" class="btn btn-forest next">Next <span class="arrow">→</span></button></div>
+        </fieldset>
+
+        <fieldset class="step-panel" data-step="3">
+          <legend>Tell us about the project</legend>
+          <div class="fields">
+            <label class="full">Describe your request <small>(more details are better)</small><textarea name="details" rows="4" required></textarea></label>
+            <label>Budget range
+              <select name="budget">
+                <option value="">Select one</option>
+                <option>$50–250</option><option>$250–500</option><option>$500–1,000</option><option>$1,000–2,500</option>
+                <option>$2,500–5,000</option><option>$5,000–10,000</option><option>$10,000–15,000</option>
+                <option>$15,000–20,000</option><option>$20,000–30,000</option><option>$30,000+</option>
+              </select>
+            </label>
+            <label>How did you hear about us?
+              <select name="source" required>
+                <option value="">Please select</option>
+                <option>Google</option><option>Referral</option><option>Repeat client</option><option>Facebook</option>
+                <option>Instagram</option><option>Nextdoor</option><option>Angi / HomeAdvisor</option><option>Yelp</option>
+                <option>BBB</option><option>Door hanger or flyer</option><option>Saw a Fine Touch vehicle</option>
+                <option>TV / streaming ad</option><option>Email or text from Fine Touch</option><option>Other</option>
+              </select>
+            </label>
+            <div class="full">
+              <span class="lbl">Preferred contact method</span>
+              <div class="seg">
+                <label><input type="radio" name="contact_method" value="Phone call" checked><span>Phone call</span></label>
+                <label><input type="radio" name="contact_method" value="Text message"><span>Text message</span></label>
+                <label><input type="radio" name="contact_method" value="Email"><span>Email</span></label>
+              </div>
+            </div>
+            <label class="check full"><input type="checkbox" name="privacy" required><span>I agree to the processing of my data as described in the <a href="{{LIVE}}/privacy-policy/">Privacy Policy</a> so Fine Touch Services can respond to my inquiry.</span></label>
+            <label class="check full"><input type="checkbox" name="sms"><span>Text me about my project and occasional promotions. Message &amp; data rates may apply. Reply STOP to unsubscribe.</span></label>
+          </div>
+          <p class="err" data-for="details">Please describe your request, tell us how you heard about us, and accept the privacy policy.</p>
+          <div class="form-nav"><button type="button" class="btn btn-line prev">← Back</button><button type="submit" class="btn btn-sun">Request my quote <span class="arrow">→</span></button></div>
+        </fieldset>
+
+        <div class="step-panel done" data-step="4" tabindex="-1">
+          <div class="done-ico">✓</div>
+          <h2>Thanks, <span data-name>there</span>!</h2>
+          <p>On the live site, this is where your request would go to the Fine Touch team, who would reach you by <b data-method>phone</b>.</p>
+          <p class="muted">Concept demo: nothing was sent or saved.</p>
+          <a class="btn btn-forest" href="index.html">Back to home</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+</main>
+<script src="assets/quote.js"></script>

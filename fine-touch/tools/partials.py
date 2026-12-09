@@ -2,7 +2,7 @@
 LOGO = '''<svg viewBox="0 0 120 120" aria-hidden="true" fill="currentColor"><path d="m1.5 8.3h16.5v3.9h-16.5z"/><path d="m-4.8 14.6h16.5v3.9h-16.5z" transform="matrix(0 1 -1 0 20.0369 13.0737)"/><path d="m-4.8 101.5h16.5v3.9h-16.5z" transform="matrix(0 -1 1 0 -99.9911 106.9115)"/><path d="m1.5 107.8h16.5v3.9h-16.5z"/><path d="m102 107.8h16.5v3.9h-16.5z" transform="matrix(-1 0 0 -1 220.4376 219.5381)"/><path d="m108.3 101.5h16.5v3.9h-16.5z" transform="matrix(0 -1 1 0 13.0737 219.9631)"/><path d="m108.3 14.6h16.5v3.9h-16.5z" transform="matrix(0 1 -1 0 133.0885 -99.9911)"/><path d="m102 8.3h16.5v3.9h-16.5z" transform="matrix(-1 0 0 -1 220.431 20.4983)"/><path d="m24.7 57.8h26.9v3.5h-19.3v17.1h-4.2v-16.3h-3.4v19.6h10.9v-17.1h19.3v-10.1h-26.8v-13.5h24.9v3.4h-20.7v5.7h3.3v-2.4h20.7v-10h-31.6z"/><path d="m80.4 78.1h-4.2v-30.7h20 .2v-10h-36.1v10h8.4v-3.3h-5.1v-3.4h29.5v3.4h-20.2v37.3h10.9v-29.9h-3.4z"/></svg>'''
 
 LIVE = "https://finetouchservices.com"
-QUOTE = LIVE + "/contact/"
+QUOTE = "quote.html"
 PHONE = "(317) 771-2332"
 TEL = "tel:+13177712332"
 
@@ -34,11 +34,11 @@ def header(active):
 <header class="site-header"><div class="wrap">
   <a class="brand" href="index.html" aria-label="Fine Touch Services home">{LOGO}<span><b>Fine Touch</b><small>Lawn · Landscape · Hardscape</small></span></a>
   <nav class="nav" id="nav">
-    {a("index.html#services","Services","services")}
+    {a("services.html","Services","services")}
     {a("index.html#work","Our Work","work")}
     {a("about.html","About","about")}
     {a("index.html#reviews","Reviews","reviews")}
-    <a class="btn btn-sun" href="{QUOTE}">Free Quote <span class="arrow">→</span></a>
+    <a class="btn btn-sun" href="{QUOTE}"{" aria-current=\"page\"" if active=="quote" else ""}>Free Quote <span class="arrow">→</span></a>
   </nav>
   <button class="menu-btn" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
 </div></header>
@@ -61,12 +61,12 @@ def footer():
       <div class="social">{soc}</div>
     </div>
     <div><h4>Services</h4><ul>
-      <li><a href="{LIVE}/services/lawn-care/">Lawn Care</a></li>
-      <li><a href="{LIVE}/services/landscaping/">Landscaping</a></li>
-      <li><a href="{LIVE}/services/hardscaping/">Hardscaping</a></li>
-      <li><a href="{LIVE}/services/decks-pergolas-gazebos/">Decks &amp; Pergolas</a></li>
-      <li><a href="{LIVE}/services/landscape-lighting/">Landscape Lighting</a></li>
-      <li><a href="{LIVE}/services/maintenance/">Maintenance</a></li>
+      <li><a href="service-lawn-care.html">Lawn Care</a></li>
+      <li><a href="service-landscaping.html">Landscaping</a></li>
+      <li><a href="service-hardscaping.html">Hardscaping</a></li>
+      <li><a href="service-decks-pergolas-gazebos.html">Decks &amp; Pergolas</a></li>
+      <li><a href="service-landscape-lighting.html">Landscape Lighting</a></li>
+      <li><a href="service-maintenance.html">Maintenance</a></li>
     </ul></div>
     <div><h4>Company</h4><ul>
       <li><a href="about.html">About</a></li>
