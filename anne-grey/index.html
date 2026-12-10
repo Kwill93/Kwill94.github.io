@@ -26,6 +26,7 @@
   <button class="menu" id="menuBtn" aria-label="Open menu" aria-controls="nav" aria-expanded="false"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 8h18M3 16h18"/></svg></button>
 </div></header>
 
+<canvas id="petals" aria-hidden="true"></canvas>
 <main id="top">
 <section class="hero" style="padding:0">
   <div class="slides" id="slides" aria-hidden="true">
@@ -35,7 +36,6 @@
     <div style="background-image:url(assets/img/g15.jpg)"></div>
     <div style="background-image:url(assets/img/g18.jpg)"></div>
   </div>
-  <canvas id="petals" aria-hidden="true"></canvas>
   <div class="hero-in">
     <p class="eyebrow">Luxury wedding florals · Indiana</p>
     <h1>Garden&#8209;inspired <em>luxury</em>,<br>grown for your day</h1>
@@ -45,7 +45,6 @@
       <a class="btn btn-ghost" href="#stories">See real weddings</a>
     </div>
   </div>
-  <div class="scroll-cue" aria-hidden="true"></div>
   <div class="booking"><span>Now booking 2027 &amp; 2028 weddings</span><span>Limited dates each season</span></div>
 </section>
 
@@ -56,9 +55,8 @@
 
 <section><div class="wrap intro">
   <div class="stack reveal">
-    <span class="arch"></span>
-    <img class="a" src="assets/img/g23.jpg" alt="Bride holding a loose garden bouquet of forsythia, roses and spring blooms" loading="lazy">
-    <img class="b" src="assets/img/g19.jpg" alt="Place setting with a low arrangement of cream garden roses and a velvet napkin" loading="lazy">
+    <figure><img src="assets/img/g23.jpg" alt="Bride holding a loose garden bouquet of forsythia, roses and spring blooms" loading="lazy"></figure>
+    <figure><img src="assets/img/g19.jpg" alt="Place setting with a low arrangement of cream garden roses and a velvet napkin" loading="lazy"></figure>
   </div>
   <div class="reveal">
     <p class="eyebrow">The Anne-Grey difference</p>
@@ -123,7 +121,6 @@
 <section class="about" id="about"><div class="wrap">
   <div class="portrait reveal">
     <img src="assets/img/cta.jpg" alt="Patti arranging garden flowers on an outdoor table" loading="lazy">
-    <span class="sig" aria-hidden="true">Patti</span>
   </div>
   <div class="reveal">
     <p class="eyebrow">Meet the designer</p>
@@ -153,6 +150,7 @@
   <a href="#stories"><img src="assets/img/g21.jpg" alt="Long table set in a meadow at golden hour" loading="lazy"></a>
   <a href="#stories"><img src="assets/img/g07.jpg" alt="Wedding invitation flat lay with clematis and wax seals" loading="lazy"></a>
   <a href="#stories"><img src="assets/img/w1.jpg" alt="Couple walking down stone steps after the ceremony" loading="lazy"></a>
+  <a href="#stories"><img src="assets/img/g16.jpg" alt="Traditional Korean ceremony framed by garden florals" loading="lazy"></a>
 </div>
 
 <section class="inquire" id="inquire"><div class="wrap form-wrap">
@@ -238,16 +236,17 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const sl=[...document.querySelectorAll('#slides div')];let si=0;sl[0].classList.add('on');
 if(!still)setInterval(()=>{sl[si].classList.remove('on');si=(si+1)%sl.length;sl[si].classList.add('on')},6000);
 
-/* drifting petals */
-(()=>{if(still)return;const c=$('#petals'),x=c.getContext('2d');let W,H,P=[];
+/* drifting petals: full-viewport layer, no hard edges; fades out as the hero scrolls away */
+(()=>{if(still)return;const c=$('#petals'),x=c.getContext('2d'),hero=$('.hero');let W,H,D,P=[],vis=1;
 const cols=['#f6dcd5','#efd0c8','#fbeee8','#e9c3bb','#ffffff'];
-const fit=()=>{W=c.width=c.offsetWidth*devicePixelRatio;H=c.height=c.offsetHeight*devicePixelRatio};fit();addEventListener('resize',fit);
-const mk=(y)=>({x:Math.random()*W,y:y??-20,s:(6+Math.random()*9)*devicePixelRatio,vy:(.35+Math.random()*.6)*devicePixelRatio,vx:(.2+Math.random()*.5)*devicePixelRatio,r:Math.random()*6,vr:(Math.random()-.5)*.03,w:Math.random()*6,c:cols[Math.random()*cols.length|0],a:.55+Math.random()*.35});
-for(let i=0;i<26;i++)P.push(mk(Math.random()*H));
-(function f(){x.clearRect(0,0,W,H);for(const p of P){p.y+=p.vy;p.w+=.02;p.x+=p.vx+Math.sin(p.w)*.6;p.r+=p.vr;
- if(p.y>H+20||p.x>W+20)Object.assign(p,mk());
+const fit=()=>{D=devicePixelRatio||1;W=c.width=innerWidth*D;H=c.height=innerHeight*D};fit();addEventListener('resize',fit);
+const mk=y=>({x:-W*.15+Math.random()*W*1.1,y:y??-40*D,s:(6+Math.random()*9)*D,vy:(.35+Math.random()*.6)*D,vx:(.15+Math.random()*.45)*D,r:Math.random()*6,vr:(Math.random()-.5)*.03,w:Math.random()*6,c:cols[Math.random()*cols.length|0],a:.55+Math.random()*.35});
+for(let i=0;i<28;i++)P.push(mk(Math.random()*H));
+const fade=()=>{vis=Math.max(0,1-scrollY/(hero.offsetHeight*.85));c.style.opacity=vis};addEventListener('scroll',fade,{passive:true});fade();
+(function f(){if(vis>0){x.clearRect(0,0,W,H);for(const p of P){p.y+=p.vy;p.w+=.02;p.x+=p.vx+Math.sin(p.w)*.6;p.r+=p.vr;
+ if(p.y>H+40*D||p.x>W+40*D)Object.assign(p,mk());
  x.save();x.translate(p.x,p.y);x.rotate(p.r);x.scale(1,.55+.45*Math.sin(p.w*1.7));x.globalAlpha=p.a;x.fillStyle=p.c;
- x.beginPath();x.moveTo(0,-p.s);x.bezierCurveTo(p.s*.9,-p.s*.6,p.s*.7,p.s*.7,0,p.s);x.bezierCurveTo(-p.s*.7,p.s*.7,-p.s*.9,-p.s*.6,0,-p.s);x.fill();x.restore()}
+ x.beginPath();x.moveTo(0,-p.s);x.bezierCurveTo(p.s*.9,-p.s*.6,p.s*.7,p.s*.7,0,p.s);x.bezierCurveTo(-p.s*.7,p.s*.7,-p.s*.9,-p.s*.6,0,-p.s);x.fill();x.restore()}}
  requestAnimationFrame(f)})();})();
 
 /* reveal on scroll */
