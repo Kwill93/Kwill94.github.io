@@ -24,22 +24,21 @@
   <button class="menu" id="menuBtn" aria-label="Open menu" aria-controls="nav" aria-expanded="false"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 9h18M3 15h18"/></svg></button>
 </div></header>
 
-<canvas id="petals" aria-hidden="true"></canvas>
 <main id="top">
 
 <!-- COVER -->
 <section class="hero">
   <div class="slides" id="slides" aria-hidden="true">
     <div style="background-image:url(assets/img/w3.jpg)"></div>
-    <div style="background-image:url(assets/img/g18.jpg)"></div>
+    <div style="background-image:url(assets/img/g11.jpg)"></div>
+    <div style="background-image:url(assets/img/w2.jpg)"></div>
+    <div style="background-image:url(assets/img/g09.jpg)"></div>
     <div style="background-image:url(assets/img/w4.jpg)"></div>
-    <div style="background-image:url(assets/img/g23.jpg)"></div>
-    <div style="background-image:url(assets/img/g10.jpg)"></div>
   </div>
   <div class="cover">
-    <p class="issue"><span>The Wedding Edition</span><span>Collection MMXXVII</span></p>
+    <p class="issue"><span>The Evening Edition</span><span>Collection MMXXVII</span></p>
     <h1 class="masthead">Anne&#8209;Grey</h1>
-    <p class="dek">Garden-inspired <em>luxury</em> for the modern bride</p>
+    <p class="dek">Garden-inspired luxury, <em>by candlelight</em></p>
     <div class="coverlines">
       <span><b>Estate grown</b>Foliage &amp; branches from our Indiana land</span>
       <a class="btn btn-light" href="#inquire">Request your date</a>
@@ -57,7 +56,7 @@
 <section class="house"><div class="wrap">
   <header class="sec-h reveal"><span class="no">N° 01</span><span class="rule"></span><span class="kicker">The House</span></header>
   <div class="split">
-    <figure class="frame reveal"><img src="assets/img/g23.jpg" alt="Bride holding a loose garden bouquet of forsythia, roses and spring blooms" loading="lazy"><figcaption>Spring editorial · Anne-Grey Farm</figcaption></figure>
+    <figure class="frame reveal"><img src="assets/img/g12.jpg" alt="Bridal bouquet of berry, plum and blush blooms" loading="lazy"><figcaption>Berry bouquet · Mavris, Indianapolis</figcaption></figure>
     <div class="reveal copy">
       <h2>Flowers that look like they <em>grew there</em></h2>
       <p class="lede">We design with balance, texture and movement, so every arrangement feels gathered from a garden at its peak. Our native foliage and blooming branches are cut on our own estate in Northeast Indiana; our blooms come from slow-growth farmers and heirloom growers.</p>
@@ -67,7 +66,7 @@
         <div><dt>03</dt><dd><b>By invitation</b>Few weddings a year, each given our full attention.</dd></div>
       </dl>
     </div>
-    <figure class="frame reveal"><img src="assets/img/g19.jpg" alt="Place setting with cream garden roses and a velvet napkin" loading="lazy"><figcaption>Table detail · Black Iris Estate</figcaption></figure>
+    <figure class="frame reveal"><img src="assets/img/g16.jpg" alt="Traditional Korean ceremony framed by garden florals" loading="lazy"><figcaption>Ceremony · Mavris, Indianapolis</figcaption></figure>
   </div>
 </div></section>
 
@@ -238,28 +237,15 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const sl=[...document.querySelectorAll('#slides div')];let si=0;sl[0].classList.add('on');
 if(!still)setInterval(()=>{sl[si].classList.remove('on');si=(si+1)%sl.length;sl[si].classList.add('on')},6500);
 
-/* drifting petals: full-viewport layer, no hard edges; fades out as the cover scrolls away */
-(()=>{if(still)return;const c=$('#petals'),x=c.getContext('2d'),hero=$('.hero');let W,H,D,P=[],vis=1;
-const cols=['#ffffff','#fbf3ec','#f3e3dc','#efe4cf'];
-const fit=()=>{D=devicePixelRatio||1;W=c.width=innerWidth*D;H=c.height=innerHeight*D};fit();addEventListener('resize',fit);
-const mk=y=>({x:-W*.15+Math.random()*W*1.1,y:y??-40*D,s:(5+Math.random()*7)*D,vy:(.3+Math.random()*.5)*D,vx:(.12+Math.random()*.4)*D,r:Math.random()*6,vr:(Math.random()-.5)*.025,w:Math.random()*6,c:cols[Math.random()*cols.length|0],a:.5+Math.random()*.35});
-for(let i=0;i<20;i++)P.push(mk(Math.random()*H));
-const fade=()=>{vis=Math.max(0,1-scrollY/(hero.offsetHeight*.85));c.style.opacity=vis};addEventListener('scroll',fade,{passive:true});fade();
-(function f(){if(vis>0){x.clearRect(0,0,W,H);for(const p of P){p.y+=p.vy;p.w+=.018;p.x+=p.vx+Math.sin(p.w)*.55;p.r+=p.vr;
- if(p.y>H+40*D||p.x>W+40*D)Object.assign(p,mk());
- x.save();x.translate(p.x,p.y);x.rotate(p.r);x.scale(1,.55+.45*Math.sin(p.w*1.7));x.globalAlpha=p.a;x.fillStyle=p.c;
- x.beginPath();x.moveTo(0,-p.s);x.bezierCurveTo(p.s*.9,-p.s*.6,p.s*.7,p.s*.7,0,p.s);x.bezierCurveTo(-p.s*.7,p.s*.7,-p.s*.9,-p.s*.6,0,-p.s);x.fill();x.restore()}}
- requestAnimationFrame(f)})();})();
-
 /* reveal on scroll */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
 document.querySelectorAll('.reveal').forEach((el,i)=>{el.style.transitionDelay=(i%4)*90+'ms';io.observe(el)});
 
 /* collections */
 const PAL=[
+ {n:'Jewel & Berry',c:['#7b2f4b','#c98aa0','#e8c9d2'],i:'g17',d:'Moody and luxurious: plum, berry and mauve glowing by candlelight.',b:['Dahlias','Mauve roses','Anemones','Sweet pea','Smokebush']},
  {n:'Blush & Ivory',c:['#f4ddd5','#fbf3ea','#d9a79c'],i:'g10',d:'Soft and timeless: peachy garden roses, creamy blooms and trailing greenery.',b:['Garden roses','Ranunculus','Spray roses','Sweet pea','Jasmine vine']},
  {n:'Garden White',c:['#ffffff','#e7ead9','#b9c2a3'],i:'g18',d:'Airy and elegant: cloud-like whites layered with the fresh greens of the estate.',b:['Lisianthus','Garden roses','Spirea','Hellebore','Clematis']},
- {n:'Jewel & Berry',c:['#7b2f4b','#c98aa0','#e8c9d2'],i:'g17',d:'Moody and luxurious: plum, berry and mauve glowing by candlelight.',b:['Dahlias','Mauve roses','Anemones','Sweet pea','Smokebush']},
  {n:'Golden Spring',c:['#f1d36b','#fbf2d4','#ffffff'],i:'g22',d:'Bright and joyful: buttery yellows, flowering branches and the first blooms of the season.',b:['Forsythia','Narcissus','Tulips','Spirea','Garden roses']},
  {n:'Dusty Mauve',c:['#c7a1a0','#e9d6cf','#9aa48d'],i:'g20',d:'Muted and editorial: café-au-lait tones softened by whites and sage.',b:['Café au lait dahlias','Quicksand roses','Lisianthus','Eucalyptus','Ranunculus']}
 ];
