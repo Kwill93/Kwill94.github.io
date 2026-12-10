@@ -1,9 +1,9 @@
 # Anne-Grey Flowers: redesign concept
 
-A one-page static concept (fashion-editorial edition) for annegreyflowers.com (Squarespace today), aimed at couples planning a wedding: more elegant, romantic and floral, with the offer and booking path clear at first glance.
+A one-page static concept (fashion-editorial, moody evening edition) for annegreyflowers.com (Squarespace today), aimed at couples planning a wedding: more elegant, romantic and floral, with the offer and booking path clear at first glance.
 
-- `index.html`: magazine-cover hero (giant wordmark, cover lines, crossfading photos, drifting petals), N° 01 The House, N° 02 The Atelier (lookbook), N° 03 The Collections (palette picker), N° 04 The Editorials (real weddings + lightbox), N° 05 The Experience, N° 06 The Designer, love notes, Instagram row, N° 07 Inquire, footer.
-- `assets/site.css`: all styles. Palette: paper `#fbf9f5`, bone `#f3eee6`, ink `#151413`, grey `#7c766e`, champagne `#cbb68e`. Fonts: Bodoni Moda (display) + Jost.
+- `index.html`: magazine-cover hero (giant wordmark, cover lines, crossfading photos graded dark), N° 01 The House, N° 02 The Atelier (lookbook), N° 03 The Collections (palette picker), N° 04 The Editorials (real weddings + lightbox), N° 05 The Experience, N° 06 The Designer, love notes, Instagram row, N° 07 Inquire, footer.
+- `assets/site.css`: all styles. Dark palette: night `#070505`, paper `#0d0a0a`, bone `#151010`, text `#eee4d8`, grey `#a2958a`, champagne gold `#c6a46c`, dusty rose `#c99089`, wine `#6e1f2c`. Photos are graded darker and warm up on hover; subtle film grain overlay. Fonts: Bodoni Moda + Jost.
 - Photos, venues, photographer credits, bio and testimonials come from the live site (testimonials verbatim, some trimmed with an ellipsis; "[an]" fixes a typo in the source).
 - The inquiry form is a demo: it validates and shows a thank-you, but sends and stores nothing.
 - Pages are `noindex` while this is a concept.
