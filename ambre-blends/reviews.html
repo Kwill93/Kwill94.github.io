@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Testimonials · Ambre Blends (redesign concept)</title>
+<meta name="claude:search" content="Customer testimonials page for a natural fragrance brand: two hundred customer stories in a masonry grid, filterable by scent and searchable by keyword.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div id="header"></div>
+<main>
+
+<section class="page-hero"><div class="wrap">
+  <span class="eyebrow">Testimonials</span>
+  <div style="display:flex;gap:40px;align-items:end;flex-wrap:wrap;justify-content:space-between">
+    <div><h1>“What are you <em>wearing</em>?”</h1><p class="lede">The question our customers hear every day, in their own words.</p></div>
+    <div><div class="big-stat" id="n-stories">200+</div><p style="margin:4px 0 0;color:var(--muted)">customer stories</p></div>
+  </div>
+</div></section>
+<section class="page-body" style="padding-top:0"><div class="wrap">
+  <div class="chipbar" id="chips"></div>
+  <div class="masonry" id="wall"></div>
+  <div class="more"><button class="btn ghost" id="more">Show more stories</button></div>
+  <p style="text-align:center;color:var(--muted);margin-top:40px">Love your Ambre Blends? <a href="contact.html">Share your story with us</a>.</p>
+</div></section>
+</main>
+<div id="footer"></div>
+<script src="data/catalog.js"></script>
+<script src="data/reviews.js"></script>
+<script src="assets/site.js"></script>
+<script>
+AB.mount('reviews');
+
+const R = window.AMBRE_REVIEWS || [];
+document.getElementById('n-stories').textContent = R.length;
+const f = { s: '', q: '', n: 24 };
+const scents = ['Ambre', 'Invoke', 'Solace', 'Unmasque', 'Ahnu'].filter(s => R.some(r => r.s.includes(s)));
+document.getElementById('chips').innerHTML = `<button class="on" data-s="">All stories</button>` +
+  scents.map(s => `<button data-s="${s}"><i style="background:${AB.SCENTS[s].color}"></i>${s}</button>`).join('') +
+  `<input type="search" placeholder="Search stories (e.g. deodorant, nurse, gift)">`;
+document.querySelectorAll('#chips button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#chips button').forEach(x => x.classList.toggle('on', x === b)); f.s = b.dataset.s; f.n = 24; draw();
+});
+document.querySelector('#chips input').oninput = e => { f.q = e.target.value.toLowerCase().trim(); f.n = 24; draw(); };
+document.getElementById('more').onclick = () => { f.n += 24; draw(); };
+function draw() {
+  const list = R.filter(r => (!f.s || r.s.includes(f.s)) && (!f.q || r.t.toLowerCase().includes(f.q)));
+  document.getElementById('wall').innerHTML = list.slice(0, f.n).map(r => `<figure>
+    <blockquote>“${AB.esc(r.t)}”</blockquote>
+    <figcaption><b>${AB.esc(r.n)}</b><span class="tags">${r.s.map(s => `<span>${s}</span>`).join('')}</span></figcaption></figure>`).join('')
+    || '<p style="color:var(--muted)">No stories match that search yet.</p>';
+  document.getElementById('more').style.display = list.length > f.n ? '' : 'none';
+}
+draw();
+</script>
+</body>
+</html>

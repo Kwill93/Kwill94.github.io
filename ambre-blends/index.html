@@ -32,7 +32,7 @@
       </div>
     </div>
     <div class="trust"><div class="wrap">
-      <span>100% vegan</span><span>Plant-based botanicals</span><span>Women-owned</span><span>Handcrafted in Indianapolis</span><span>Sold in 750+ shops</span>
+      <span>100% vegan</span><span>Plant-based botanicals</span><span>Women-owned</span><span>Handcrafted in Indianapolis</span><span>Sold in 800+ shops</span>
     </div></div>
   </section>
 
@@ -104,7 +104,7 @@
     <div class="wrap">
       <div class="head">
         <div><span class="eyebrow">In their words</span><h2>“What are you <em>wearing</em>?”</h2></div>
-        <a class="link" href="#">Read more customer stories</a>
+        <a class="link" href="reviews.html">Read all customer stories</a>
       </div>
       <blockquote class="pull" id="pull"></blockquote>
       <div class="quotes" id="quotes"></div>
@@ -117,7 +117,7 @@
       <span class="eyebrow">Our story</span>
       <h2 style="margin:14px 0 18px">Where artisan meets <em>emotion</em>.</h2>
       <p>Ambre Blends is an independent, women-owned company in Indianapolis, crafting organic body products since 2001. Every essence is 100% pure, natural and vegan, made in small batches and shipped from our own studio, with packaging chosen with the planet in mind.</p>
-      <p style="margin-top:28px"><a class="link" href="#">Find a store near you</a></p>
+      <p style="margin-top:28px"><a class="link" href="stores.html">Find a store near you</a></p>
     </div>
   </section>
 </main>
@@ -133,7 +133,7 @@ const byId = id => cat.find(p => p.id === id) || {};
 
 // Essence cards
 document.getElementById('essence-grid').innerHTML = Object.entries(AB.SCENTS).map(([name, s]) => `
-  <a class="essence" href="shop.html#scent-${name}" style="--c:${s.color}">
+  <a class="essence" href="shop.html#scent-${name}" style="--c:${s.color};--k:${s.ink};--g:${s.glow || s.color}">
     ${s.isNew ? '<span class="new">NEW</span>' : ''}
     <span class="dot"></span>
     <h3>${name}</h3>
@@ -145,7 +145,7 @@ document.getElementById('essence-grid').innerHTML = Object.entries(AB.SCENTS).ma
 // Testimonials
 document.getElementById('pull').innerHTML = `<p>${AB.FEATURED_QUOTE.q}</p><cite>${AB.FEATURED_QUOTE.who}</cite>`;
 document.getElementById('quotes').innerHTML = AB.TESTIMONIALS.slice(0, 6).map(t => `
-  <figure class="quote" style="--c:${t.scent ? AB.SCENTS[t.scent].color : 'var(--amber)'}">
+  <figure class="quote" style="--c:${t.scent ? AB.SCENTS[t.scent].color : 'var(--amber)'};--k:${t.scent ? AB.SCENTS[t.scent].ink : 'var(--amber)'}">
     <blockquote>${t.q}</blockquote>
     <figcaption><b>${t.who}</b><span><i></i>${t.about}</span></figcaption>
   </figure>`).join('');

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Store Locator · Ambre Blends (redesign concept)</title>
+<meta name="claude:search" content="Store locator for a natural fragrance brand: an interactive map of 800+ retail shops with clustered pins, a searchable list, filter by state, near-me sorting by distance and directions links.">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css">
+</head>
+<body>
+<div id="header"></div>
+<main>
+
+<section class="page-hero" style="padding-bottom:24px"><div class="wrap">
+  <span class="eyebrow">Store locator</span><h1>Find Ambre Blends near you.</h1>
+  <p class="lede" id="loc-lede">Smell every essence in person at one of our retail partners across the country.</p>
+</div></section>
+<section class="page-body" style="padding-top:0"><div class="wrap">
+  <div class="loc">
+    <div class="loc-side">
+      <div class="loc-tools">
+        <form id="loc-form"><input id="loc-q" type="search" placeholder="City, ZIP code or shop name" aria-label="Search stores"><button>Search</button></form>
+        <div class="row"><select id="loc-state" aria-label="Filter by state"><option value="">All states</option></select><button class="ghost" id="loc-me" type="button">Near me</button></div>
+        <div class="loc-count" id="loc-count"></div>
+      </div>
+      <div class="loc-list" id="loc-list"></div>
+    </div>
+    <div id="map"></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px;margin-top:16px">Please call ahead to check stock. Shop owners: want to carry Ambre Blends? <a href="https://ambreblendswholesale.com/inquiry">Apply for wholesale</a>.</p>
+</div></section>
+</main>
+<div id="footer"></div>
+<script src="data/catalog.js"></script>
+<script src="data/stores.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+<script src="assets/site.js"></script>
+<script>
+AB.mount('stores');
+
+const S = (window.AMBRE_STORES || []).map(([name, addr, city, state, zip, phone, lat, lng], i) => ({ i, name, addr, city, state, zip, phone, lat, lng,
+  hay: [name, addr, city, state, zip].join(' ').toLowerCase() }));
+const STATES = {AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'Washington DC',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+const counts = {}; S.forEach(s => counts[s.state] = (counts[s.state] || 0) + 1);
+document.getElementById('loc-lede').textContent = `Smell every essence in person at one of ${S.length} retail partners in ${Object.keys(counts).filter(Boolean).length} states.`;
+document.getElementById('loc-state').innerHTML += Object.keys(counts).filter(Boolean).sort((a, b) => (STATES[a] || a).localeCompare(STATES[b] || b))
+  .map(k => `<option value="${k}">${STATES[k] || k} (${counts[k]})</option>`).join('');
+
+const map = L.map('map', { scrollWheelZoom: false }).setView([39.5, -91], 5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+map.on('focus', () => map.scrollWheelZoom.enable());
+const icon = L.divIcon({ className: '', html: '<div class="marker-pin"></div>', iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -26] });
+const cluster = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 50 });
+const markers = S.map(s => {
+  const dir = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent([s.name, s.addr, s.city, s.state, s.zip].join(' '));
+  return L.marker([s.lat, s.lng], { icon }).bindPopup(`<b>${AB.esc(s.name)}</b><br>${AB.esc(s.addr)}<br>${AB.esc(s.city)}, ${AB.esc(s.state)} ${AB.esc(s.zip)}
+    ${s.phone ? `<br>${AB.esc(s.phone)}` : ''}<br><a href="${dir}" target="_blank" rel="noopener">Get directions ↗</a>`);
+});
+cluster.addLayers(markers); map.addLayer(cluster);
+
+let origin = null;
+const mi = (a, b) => { const R = 3958.8, r = x => x * Math.PI / 180, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+function list() {
+  const q = document.getElementById('loc-q').value.toLowerCase().trim(), st = document.getElementById('loc-state').value;
+  let rows = S.filter(s => (!st || s.state === st) && (origin || !q || q.split(/\s+/).every(w => s.hay.includes(w))));
+  if (origin) rows = rows.map(s => ({ ...s, d: mi(origin, s) })).sort((a, b) => a.d - b.d).slice(0, 40);
+  else rows.sort((a, b) => a.state.localeCompare(b.state) || a.city.localeCompare(b.city));
+  document.getElementById('loc-count').textContent = origin ? `${rows.length} nearest shops to ${origin.label}` : `${rows.length} shop${rows.length === 1 ? '' : 's'}${st ? ' in ' + (STATES[st] || st) : ''}`;
+  document.getElementById('loc-list').innerHTML = rows.slice(0, 300).map(s => `<button data-i="${s.i}">${s.d != null ? `<em>${s.d < 10 ? s.d.toFixed(1) : Math.round(s.d)} mi</em>` : ''}
+    <b>${AB.esc(s.name)}</b><span>${AB.esc(s.addr)}, ${AB.esc(s.city)}, ${AB.esc(s.state)} ${AB.esc(s.zip)}</span>${s.phone ? `<span>${AB.esc(s.phone)}</span>` : ''}</button>`).join('')
+    || '<p style="padding:18px;color:var(--muted)">No shops match. Press Search to look for the nearest shops to that place instead.</p>';
+  document.querySelectorAll('#loc-list button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#loc-list button').forEach(x => x.classList.toggle('on', x === b));
+    const m = markers[b.dataset.i]; cluster.zoomToShowLayer(m, () => m.openPopup());
+  });
+  return rows;
+}
+function fit(rows) { if (rows.length) map.fitBounds(L.latLngBounds(rows.slice(0, 12).map(s => [s.lat, s.lng]).concat(origin ? [[origin.lat, origin.lng]] : [])), { padding: [40, 40], maxZoom: 12 }); }
+document.getElementById('loc-q').oninput = () => { origin = null; list(); };
+document.getElementById('loc-state').onchange = () => { origin = null; const rows = list(); if (rows.length) fit(rows.length > 12 ? rows : rows); else map.setView([39.5, -91], 5); };
+document.getElementById('loc-form').onsubmit = async e => {
+  e.preventDefault();
+  const q = document.getElementById('loc-q').value.trim(); if (!q) return;
+  const direct = S.filter(s => q.toLowerCase().split(/\s+/).every(w => s.hay.includes(w)));
+  if (direct.length && direct.length <= 25 && !/^\d{5}$/.test(q)) { origin = null; fit(list()); return; }
+  document.getElementById('loc-count').textContent = 'Finding that place…';
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=' + encodeURIComponent(q));
+    const [hit] = await r.json();
+    if (!hit) throw 0;
+    origin = { lat: +hit.lat, lng: +hit.lon, label: q };
+    document.getElementById('loc-state').value = '';
+    fit(list());
+  } catch (err) { origin = null; list(); document.getElementById('loc-count').textContent = 'Couldn’t find that place. Try a city and state, e.g. “Carmel, IN”.'; }
+};
+document.getElementById('loc-me').onclick = () => {
+  if (!navigator.geolocation) return AB.toast('Location isn’t available in this browser.');
+  document.getElementById('loc-count').textContent = 'Finding your location…';
+  navigator.geolocation.getCurrentPosition(p => { origin = { lat: p.coords.latitude, lng: p.coords.longitude, label: 'you' }; document.getElementById('loc-state').value = ''; fit(list()); },
+    () => { list(); AB.toast('Location was blocked. Type a city or ZIP code instead.'); });
+};
+list();
+</script>
+</body>
+</html>
