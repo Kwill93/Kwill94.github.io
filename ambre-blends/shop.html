@@ -48,14 +48,15 @@ const cat = AB.loadCatalog().filter(p => p.status !== 'draft' && p.variants.leng
 // Links use #scent-Omega, #cat-body or #open-<product id> (query strings also work when hosted normally).
 const params = new URLSearchParams(location.search);
 function fromHash() {
-  const m = location.hash.slice(1).match(/^(scent|cat|open)-(.+)$/i);
+  const m = location.hash.slice(1).match(/^(scent|cat|open|q)-(.+)$/i);
   if (!m) return {};
   const k = m[1].toLowerCase(), v = decodeURIComponent(m[2]);
   if (k === 'scent') return { scent: Object.keys(AB.SCENTS).find(s => s.toLowerCase() === v.toLowerCase()) };
   return { [k]: k === 'cat' ? v.toLowerCase() : v };
 }
 const h0 = fromHash();
-const state = { scent: new Set(h0.scent ? [h0.scent] : params.getAll('scent')), cat: new Set(h0.cat ? [h0.cat] : params.getAll('cat')), q: '', sort: 'feat' };
+const state = { scent: new Set(h0.scent ? [h0.scent] : params.getAll('scent')), cat: new Set(h0.cat ? [h0.cat] : params.getAll('cat')), q: (h0.q || '').toLowerCase(), sort: 'feat' };
+if (h0.q) document.getElementById('q').value = h0.q;
 const minPrice = p => Math.min(...p.variants.map(v => v.price));
 
 function checkboxes(el, entries, key) {
@@ -77,7 +78,7 @@ function render() {
   let list = cat.filter(p =>
     (!state.scent.size || state.scent.has(p.scent)) &&
     (!state.cat.size || state.cat.has(p.category)) &&
-    (!state.q || (p.title + ' ' + p.variants.map(v => v.sku).join(' ')).toLowerCase().includes(state.q)));
+    (!state.q || state.q.split(/\s+/).every(w => [p.title, p.scent, p.typeName, AB.CATEGORIES[p.category], ...p.variants.map(v => v.sku + ' ' + v.label)].join(' ').toLowerCase().includes(w))));
   if (state.sort === 'lo') list.sort((a, b) => minPrice(a) - minPrice(b));
   if (state.sort === 'hi') list.sort((a, b) => minPrice(b) - minPrice(a));
   if (state.sort === 'az') list.sort((a, b) => a.title.localeCompare(b.title));
@@ -113,7 +114,7 @@ function open(id) {
     d.innerHTML = `<button class="x" aria-label="Close">×</button>
       <div class="pimg"><img src="${AB.img(p.image, 1000)}" alt=""></div>
       <div class="body">
-        <span class="eyebrow" ${s ? `style="color:${s.color};filter:brightness(.8)"` : ''}>${s ? p.scent + ' · ' + s.mood : AB.CATEGORIES[p.category]}</span>
+        <span class="eyebrow" ${s ? `style="color:${s.ink}"` : ''}>${s ? p.scent + ' · ' + s.mood : AB.CATEGORIES[p.category]}</span>
         <h2>${AB.esc(p.title)}</h2>
         <div class="price">${AB.money(v.price)}</div>
         <p class="desc">${AB.esc(p.description || (s && s.blurb) || '')}</p>
@@ -144,6 +145,7 @@ if (first) open(first);
 window.addEventListener('hashchange', () => {
   const h = fromHash();
   if (h.open) return open(h.open);
+  state.q = (h.q || '').toLowerCase(); document.getElementById('q').value = h.q || '';
   state.scent = new Set(h.scent ? [h.scent] : []); state.cat = new Set(h.cat ? [h.cat] : []);
   document.querySelectorAll('.filters input').forEach(i => i.checked = state.scent.has(i.value) || state.cat.has(i.value));
   render(); scrollTo(0, 0);

@@ -284,7 +284,7 @@ function rows() {
     return `<tr class="prod"><td colspan="3"><div class="pt">
         ${p.image ? `<img src="${img(p.image, 120)}" alt="">` : '<img alt="">'}
         <input class="title-in ${o && o.title === p.title ? '' : 'dirty'}" data-p="${pi}" data-k="title" value="${esc(p.title)}">
-        <span style="font-size:12.5px;color:var(--muted)">${p.scent ? `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${SCENTS[p.scent].color};margin-right:5px"></span>${p.scent} · ` : ''}${CATEGORIES[p.category] || p.category}</span>
+        <span style="font-size:12.5px;color:var(--muted)">${p.scent ? `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${SCENTS[p.scent].color};box-shadow:inset 0 0 0 1px rgba(43,27,18,.3);margin-right:5px"></span>${p.scent} · ` : ''}${CATEGORIES[p.category] || p.category}</span>
       </div></td>
       <td class="hide-m"><button class="status ${p.status === 'draft' ? 'draft' : ''}" data-status="${pi}"><i></i>${p.status === 'draft' ? 'Hidden' : 'Active'}</button></td>
       <td><button class="sbtn sm" data-addv="${pi}">+ Size</button></td></tr>${vr}`;

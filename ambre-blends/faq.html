@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>FAQ · Ambre Blends (redesign concept)</title>
+<meta name="claude:search" content="Frequently asked questions for a natural fragrance brand: how to wear oil essences, refills, skin tonic, natural deodorant and spritzers, with short how-to videos in an accordion.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div id="header"></div>
+<main>
+
+<section class="page-hero"><div class="wrap">
+  <span class="eyebrow">Help</span><h1>Questions, answered.</h1>
+  <p class="lede">How to wear, layer, refill and care for your Ambre Blends. Most answers include a short video from our team.</p>
+</div></section>
+<section class="page-body" style="padding-top:0"><div class="wrap">
+  <div class="acc" style="max-width:860px">
+      <details open><summary>How do I wear Ambre Blends?</summary><div class="a">
+        <p>We’re all about ART. Apply the essential oils or products to your skin. Radiate the fragrance once it blends with your natural chemistry. Time is your ally – no need to apply throughout the day, and it is more effective after your body has thoroughly warmed up.</p>
+        
+      </div></details>
+      <details><summary>How are Ambre Blends products made?</summary><div class="a">
+        <p>We use only the finest, all-natural oils sourced from premiere refineries around the globe. We import our oils and ingredients to our Indianapolis headquarters where we follow our own thoroughly-tested recipes to blend and bottle each individual unit by hand. Everything that goes into our product packaging is made with recycled and biodegradable materials.</p>
+        
+      </div></details>
+      <details><summary>What is scent immunity and how do I overcome it?</summary><div class="a">
+        <p>After continued use of any fragrance, your sense of smell will become acclimated to that scent. As an all-natural oil-based line, Ambre Blends is no different. There is, however, a refreshing remedy to this sensual numbness – explore each Ambre Essence over time. By alternating between our five signature blends, your body is constantly being presented with a new fragrance, decreasing the potential for scent immunity. With each individual essence, you will softly be reminded of the unique Ambre Blends aroma, without compromising the senses of you and those nearby.</p>
+        <div class="video"><button type="button" data-yt="1whHMYC2QRc"><span><b>▶</b>Play video</span></button></div>
+      </div></details>
+      <details><summary>How do I boost scent warming oil?</summary><div class="a">
+        <p>Watch the short how-to from the Ambre Blends team:</p>
+        <div class="video"><button type="button" data-yt="yEUNwMzXzHU"><span><b>▶</b>Play video</span></button></div>
+      </div></details>
+      <details><summary>How do I apply Ambre Blends Skin Tonic?</summary><div class="a">
+        <p>Make sure you’re applying it correctly by patting it onto your skin instead of rubbing it in to help protect your skin’s elasticity.</p>
+        <div class="video"><button type="button" data-yt="C11ShV6cjc0"><span><b>▶</b>Play video</span></button></div>
+      </div></details>
+      <details><summary>Why do we call Ambre Blends a natural fragrance?</summary><div class="a">
+        <p>Watch the short how-to from the Ambre Blends team:</p>
+        <div class="video"><button type="button" data-yt="MMqH18c3kYg"><span><b>▶</b>Play video</span></button></div>
+      </div></details>
+      <details><summary>How do I refill a Pump with a Refill bottle?</summary><div class="a">
+        <p>Watch the short how-to from the Ambre Blends team:</p>
+        <div class="video"><button type="button" data-yt="KJu27wuQdVk"><span><b>▶</b>Play video</span></button></div>
+      </div></details>
+      <details><summary>How do I use Ambre Blends Pure Olive Oil Soap as a Shave Bar?</summary><div class="a">
+        <p>Watch the short how-to from the Ambre Blends team:</p>
+        <div class="video"><button type="button" data-yt="AUGymWZ1lpg"><span><b>▶</b>Play video</span></button></div>
+      </div></details>
+      <details><summary>Why does my oil essence smell different on me?</summary><div class="a">
+        <p>Watch the short how-to from the Ambre Blends team:</p>
+        <div class="video"><button type="button" data-yt="P2ScDv4Dyqg"><span><b>▶</b>Play video</span></button></div>
+      </div></details>
+      <details><summary>How do I effectively apply natural deodorant?</summary><div class="a">
+        <p>Watch the short how-to from the Ambre Blends team:</p>
+        <div class="video"><button type="button" data-yt="Dn6SbRLBVys"><span><b>▶</b>Play video</span></button></div>
+      </div></details>
+      <details><summary>What should I do if my spritzer becomes clogged?</summary><div class="a">
+        <p>Watch the short how-to from the Ambre Blends team:</p>
+        <div class="video"><button type="button" data-yt="9JiUP-DJSuw"><span><b>▶</b>Play video</span></button></div>
+      </div></details>
+  </div>
+  <div class="help-cards">
+    <a href="contact.html"><b>Contact us</b><span>Send the team a message.</span></a>
+    <a href="stores.html"><b>Find a store</b><span>800+ shops carry Ambre Blends.</span></a>
+    <a href="faq.html"><b>FAQ</b><span>How to wear, refill and care.</span></a>
+  </div>
+</div></section>
+</main>
+<div id="footer"></div>
+<script src="data/catalog.js"></script>
+<script src="assets/site.js"></script>
+<script>
+AB.mount('faq');
+
+document.querySelectorAll('[data-yt]').forEach(b => b.onclick = () => {
+  const f = document.createElement('iframe');
+  f.src = 'https://www.youtube-nocookie.com/embed/' + b.dataset.yt + '?autoplay=1&rel=0';
+  f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.title = 'How-to video';
+  b.replaceWith(f);
+});
+</script>
+</body>
+</html>

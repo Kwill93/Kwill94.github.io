@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Contact · Ambre Blends (redesign concept)</title>
+<meta name="claude:search" content="Contact page for a natural fragrance brand with a message form (name, email, order number, topic, message) and quick links for shipping questions, wholesale inquiries and the store locator.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div id="header"></div>
+<main>
+
+<section class="page-hero"><div class="wrap">
+  <span class="eyebrow">Contact</span><h1>We’d love to hear from you.</h1>
+  <p class="lede">Questions about a scent, an order or carrying Ambre Blends in your shop? Send us a note and the team will get back to you.</p>
+</div></section>
+<section class="page-body" style="padding-top:0"><div class="wrap side-layout" style="grid-template-columns:minmax(0,1fr) 320px">
+  <div id="form-wrap">
+    <form class="form" id="contact-form">
+      <div class="row2"><label>Name<input name="name" required autocomplete="name"></label><label>Email<input name="email" type="email" required autocomplete="email"></label></div>
+      <div class="row2"><label>Order number (optional)<input name="order" placeholder="#1234"></label>
+        <label>Topic<select name="topic"><option>A question about a scent</option><option>My order</option><option>Damaged or missing item</option><option>Ambre Rewards</option><option>Wholesale / carrying Ambre Blends</option><option>Something else</option></select></label></div>
+      <label>Message<textarea name="message" required></textarea></label>
+      <div><button class="btn">Send message</button></div>
+    </form>
+  </div>
+  <aside style="display:grid;gap:14px">
+    <div class="sent"><b style="font:500 22px var(--serif);color:var(--espresso)">Order &amp; shipping</b><p style="margin:6px 0 0;color:var(--muted)">Damaged or missing items must be reported within 5 days of delivery, with photos, to <b>shipping@ambreblends.com</b>. <a href="policies.html">Read our policies</a>.</p></div>
+    <div class="sent"><b style="font:500 22px var(--serif);color:var(--espresso)">Wholesale</b><p style="margin:6px 0 0;color:var(--muted)">Want to carry Ambre Blends? <a href="https://ambreblendswholesale.com/inquiry">Apply on our wholesale site</a>.</p></div>
+    <div class="sent"><b style="font:500 22px var(--serif);color:var(--espresso)">Smell it in person</b><p style="margin:6px 0 0;color:var(--muted)">Over 800 shops carry Ambre Blends. <a href="stores.html">Find one near you</a>.</p></div>
+  </aside>
+</div></section>
+</main>
+<div id="footer"></div>
+<script src="data/catalog.js"></script>
+<script src="assets/site.js"></script>
+<script>
+AB.mount('contact');
+
+document.getElementById('contact-form').onsubmit = e => {
+  e.preventDefault();
+  const name = AB.esc(new FormData(e.target).get('name'));
+  document.getElementById('form-wrap').innerHTML = `<div class="sent"><h2 style="font-size:34px">Thank you, ${name}.</h2>
+    <p>Your message is on its way. <i>(Demo: in the live Shopify store this form sends to the team's inbox through Shopify's built-in contact form, so no extra app is needed.)</i></p></div>`;
+};
+</script>
+</body>
+</html>
