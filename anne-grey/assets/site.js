@@ -6,7 +6,11 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* header + menu */
 const hdr=$('#hdr'),nav=$('#nav'),mb=$('#menuBtn');
 const onScroll=()=>hdr.classList.toggle('solid',scrollY>40);addEventListener('scroll',onScroll,{passive:true});onScroll();
-mb.onclick=()=>{const o=nav.classList.toggle('open');mb.setAttribute('aria-expanded',o)};
+const setMenu=o=>{nav.classList.toggle('open',o);mb.setAttribute('aria-expanded',o);mb.setAttribute('aria-label',o?'Close menu':'Open menu');document.documentElement.classList.toggle('menu-open',o)};
+mb.onclick=()=>setMenu(!nav.classList.contains('open'));
+nav.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&nav.classList.contains('open')){setMenu(false);mb.focus()}});
+matchMedia('(min-width:901px)').addEventListener('change',e=>{if(e.matches)setMenu(false)});
 
 /* reveal on scroll */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});

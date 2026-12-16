@@ -52,7 +52,7 @@ def header(current):
     <div class="nav-r">{right}</div>
   </nav>
   <a class="logo logo-m" href="index.html" aria-label="Anne-Grey Flowers home">ANNE-GREY<small>FLOWERS</small></a>
-  <button class="menu" id="menuBtn" aria-label="Open menu" aria-controls="nav" aria-expanded="false"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 9h18M3 15h18"/></svg></button>
+  <button class="menu" id="menuBtn" aria-label="Open menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button>
 </div></header>
 """
 
