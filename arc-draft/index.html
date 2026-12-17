@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arc Draft</title>
+<meta name="claude:search" content="Arc Draft is a daily anime draft game. Spin a random anime and story arc (or call the arc yourself in Audible mode), draft one character from its ranked roster into roles like Lead, Rival, Mentor and Villain, then climb a ten-floor tower of enemy anime squads where duels follow power scaling tiers from Street to Universal, with floor rules and relics like a Senzu Bean or Death Note Page. Styled like a manga page; similar to sports draft games and roguelike tower climbers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf8f2,#141216);--paper:light-dark(#ffffff,#1f1c23);--ink:light-dark(#141216,#f4efe6);--soft:light-dark(#5e5862,#b9b1bd);
+--line:light-dark(#141216,#f4efe6);--red:#e3262f;--redd:light-dark(#b8141d,#ff4b52);--gold:#ffd23f;--dot:light-dark(#e6dfd3,#29252d);--mute:light-dark(#eee8de,#2a262e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);background-image:radial-gradient(var(--dot) 1.1px,transparent 1.3px);background-size:9px 9px;color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Dela Gothic One","Zen Kaku Gothic New",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(16px,4vw)}
+header{background:var(--red);color:#fff;border-bottom:4px solid #141216}
+header .wrap{display:flex;align-items:center;gap:16px;padding-block:14px;flex-wrap:wrap}
+header h1{font-size:clamp(28px,5vw,40px);text-shadow:3px 3px 0 #141216}
+header .tag{margin-left:auto;font-weight:700;font-size:15px}
+header .home{background:none;border:0;padding:0;color:#fff;text-align:left}
+main{padding-block:22px 48px}
+.panel{background:var(--paper);border:3px solid var(--line);box-shadow:6px 6px 0 var(--line)}
+/* intro */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:stretch}
+.hero h2{font-size:clamp(32px,5.4vw,50px);margin-bottom:14px}
+.hero p{margin:0 0 14px;max-width:62ch}
+.modes{display:grid;gap:12px}
+.mode{display:block;width:100%;text-align:left;padding:14px 16px;min-height:44px}
+.mode b{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:21px;display:block}
+.mode span{color:var(--soft);font-size:15px}
+.mode.main{background:var(--red);color:#fff;border-color:#141216}
+.mode.main span{color:#ffe3e4}
+.mode:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border:3px solid var(--line);background:var(--paper);color:var(--ink);min-height:44px;width:9.5em;text-transform:uppercase}
+.btn{border:3px solid var(--line);background:var(--paper);padding:9px 16px;min-height:44px;font-weight:900;box-shadow:3px 3px 0 var(--line)}
+.btn.hot{background:var(--red);color:#fff;border-color:#141216}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.toggle{display:flex;gap:10px;align-items:center;font-weight:700;min-height:44px}
+.toggle input{width:22px;height:22px;accent-color:var(--red)}
+.how{margin-top:30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+.how div{padding:14px 16px}
+.how h3{font-size:19px;margin-bottom:6px}
+.how p{margin:0;font-size:15px;color:var(--soft)}
+/* board */
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px;background:var(--line)}
+.slot{background:var(--paper);position:relative;aspect-ratio:3/3.4;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.slot svg{position:absolute;inset:0;width:100%;height:100%}
+.slot .cap{position:relative;background:var(--paper);border-top:2px solid var(--line);padding:4px 7px;font-size:13px;line-height:1.25}
+.slot .cap b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .role{position:absolute;top:6px;left:6px;background:#141216;color:#fff;font-size:13px;font-weight:900;padding:1px 7px;z-index:1}
+.slot .ovr{position:absolute;top:4px;right:6px;font-family:"Dela Gothic One",sans-serif;font-size:22px;color:var(--red);z-index:1;text-shadow:2px 2px 0 var(--paper)}
+.slot.empty{background:repeating-linear-gradient(-45deg,var(--paper) 0 9px,var(--mute) 9px 18px)}
+.slot.empty .cap{color:var(--soft)}
+.slot.new{animation:pop .4s ease-out}
+@keyframes pop{from{transform:scale(.85)}to{transform:none}}
+.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 2px 18px;font-weight:700}
+/* spin */
+.spin{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-bottom:8px}
+.card{padding:12px 16px;text-align:center}
+.card small{display:block;font-weight:900;color:var(--soft);font-size:13px}
+.card .disp{font-size:clamp(24px,4.4vw,38px);overflow-wrap:anywhere}
+.card.arc{box-shadow:6px 6px 0 var(--red)}
+.sub{text-align:center;color:var(--soft);margin:6px 0 18px}
+.pickhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.pickhead h2{font-size:30px}
+.list{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:9px 14px;border:3px solid var(--line);background:var(--paper);min-height:56px}
+.opt:hover:not(:disabled){background:light-dark(#fff1e0,#2c2531)}
+.opt .rl{font-weight:900;font-size:13px;background:var(--mute);text-align:center;padding:2px 4px}
+.opt .nm{font-weight:900;font-size:17px;display:block}
+.opt .ft{color:var(--soft);font-size:14px;display:block}
+.opt .rt{font-family:"Dela Gothic One",sans-serif;font-size:28px;color:var(--ink)}
+.opt .rt.hi{color:var(--redd)}
+.opt:disabled{opacity:.38;cursor:not-allowed}
+.opt .why{font-size:13px;font-weight:700;color:var(--redd)}
+/* results */
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.record{padding:18px;text-align:center;background:var(--red);color:#fff;border-color:#141216}
+.record .big{font-family:"Dela Gothic One",sans-serif;font-size:clamp(56px,11vw,96px);line-height:1;text-shadow:4px 4px 0 #141216}
+.record p{margin:6px 0 0;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.stats div{padding:10px;text-align:center}
+.stats b{font-family:"Dela Gothic One",sans-serif;font-size:28px;display:block;line-height:1.1}
+.stats span{font-size:13px;color:var(--soft);font-weight:700}
+.games{padding:6px 0}
+.g{display:grid;grid-template-columns:2.4em minmax(0,1fr) 3.6em 2.2em;gap:8px;align-items:center;padding:7px 12px;border-bottom:2px solid var(--mute);font-size:15px}
+.g:last-child{border:0}
+.g .st{font-size:13px;font-weight:900;color:var(--soft)}
+.g .op small{display:block;color:var(--soft);font-size:13px}
+.g .pc{text-align:right;font-weight:700}
+.g .wl{font-family:"Dela Gothic One",sans-serif;text-align:center;font-size:18px}
+.g .wl.W{color:light-dark(#127a3a,#4ee08a)}.g .wl.L{color:var(--redd)}
+.g.ko{background:light-dark(#fff5d6,#2b2617)}
+.g.hide .wl{opacity:0}
+.note{font-size:13px;color:var(--soft);margin-top:12px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#141216;color:#fff;padding:10px 18px;font-weight:700;border:2px solid var(--gold);z-index:9;display:none}
+@media(max-width:720px){.hero,.res{grid-template-columns:minmax(0,1fr)}.board{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px}.slot .cap{font-size:12px;padding:3px 5px}.slot .cap b{font-size:13px}.slot .ovr{font-size:17px}.slot .role{font-size:12px;padding:0 5px}}
+@media(max-width:460px){.spin{grid-template-columns:minmax(0,1fr)}.slot .cap span{display:none}.opt{grid-template-columns:3.6em minmax(0,1fr) auto;gap:8px;padding:8px 10px}.opt .rt{font-size:22px}}
+/* tower */
+.tiers{margin-top:26px;padding:16px}
+.tiers h3{font-size:19px;margin-bottom:10px}
+.tiers p{margin:10px 0 0;font-size:15px;color:var(--soft)}
+.tl{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;align-items:end}
+.tl div{background:hsl(calc(355 - var(--i)*6) 78% calc(70% - var(--i)*4%));color:#141216;padding:6px 4px;text-align:center;height:calc(44px + var(--i)*9px);display:flex;flex-direction:column;justify-content:flex-end;border:2px solid #141216}
+.tl b{font-size:13px;line-height:1.1}.tl span{font-size:13px}
+.strip{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.pip{flex:1 1 0;min-width:30px;text-align:center;font-family:"Dela Gothic One",sans-serif;padding:6px 0;border:3px solid var(--line);background:var(--paper)}
+.pip.won{background:var(--red);color:#fff}.pip.lost{background:#141216;color:#fff;text-decoration:line-through}
+.pip.cur{box-shadow:0 0 0 3px var(--gold)}
+.fhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.fhead small{font-weight:900;color:var(--soft);font-size:14px}
+.fhead h2{font-size:clamp(32px,6vw,52px);margin:4px 0}
+.fhead p{margin:0;font-weight:700}
+.odds{background:var(--red);color:#fff;border:3px solid #141216;box-shadow:5px 5px 0 var(--line);padding:8px 18px;text-align:center}
+.odds b{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:40px;line-height:1.05;display:block}
+.odds span{font-size:14px;font-weight:700}
+.odds.l{background:#141216}.odds.w{background:light-dark(#127a3a,#1c8f4a)}
+.mus{padding:0}
+.muh{display:grid;grid-template-columns:minmax(0,1fr) 5.2em minmax(0,1fr);background:#141216;color:#fff;font-weight:900;font-size:14px;padding:6px 10px}
+.muh span:nth-child(2){text-align:center}.muh span:last-child{text-align:right}
+.mu{display:grid;grid-template-columns:minmax(0,1fr) 5.2em minmax(0,1fr);align-items:center;border-top:2px solid var(--mute)}
+.mine{border:0;background:none;text-align:left;padding:8px 10px;min-height:44px;width:100%}
+.mine:not(:disabled):hover{background:light-dark(#fff1e0,#2c2531)}
+.mine.sel{background:var(--gold);color:#141216}.mine.sel small,.mine.sel .pw{color:#141216}
+.mine:disabled{cursor:default;color:inherit}
+.theirs{padding:8px 10px}
+.ft-l,.ft-r{display:flex;gap:10px;align-items:center}
+.ft-r{flex-direction:row-reverse;text-align:right}
+.av{flex:none;width:52px;height:52px;border:2px solid var(--line);overflow:hidden;display:block}
+.av svg{width:100%;height:100%;display:block}
+.fi{display:block;line-height:1.25}
+.fi b{display:block;font-size:15px}
+.fi small{display:block;color:var(--soft);font-size:13px}
+.pw{font-size:13px;font-weight:700;color:var(--soft)}.pw i{font-style:normal;font-family:"Dela Gothic One",sans-serif;color:var(--redd);font-size:15px}
+.tag2{display:inline-block;background:#141216;color:#fff;font-size:12px;font-weight:900;padding:0 6px;margin-left:6px}
+.vs{text-align:center;line-height:1.2}
+.vs b{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:19px;display:block}
+.vs small{color:var(--soft);font-weight:700;font-size:13px}
+.res{display:inline-block;font-weight:900;font-size:13px;padding:1px 8px;color:#fff;opacity:0}
+.res.W{background:light-dark(#127a3a,#1c8f4a)}.res.L{background:var(--red)}
+.mu.shown .res{opacity:1}
+.mu.shown.dw .ft-r{opacity:.4}.mu.shown.dl .ft-l{opacity:.4}
+.foot{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:20px 0 6px}
+.btn.big{font-size:19px;padding:12px 26px}
+.hint{color:var(--soft);font-weight:700}
+.final{padding:18px;width:100%}
+.bigrec{font-family:"Dela Gothic One",sans-serif;font-size:clamp(32px,6vw,48px);color:var(--redd);line-height:1.05}
+.final p{margin:6px 0 14px;font-weight:700}
+@media(max-width:560px){.mu,.muh{grid-template-columns:minmax(0,1fr) 3.8em minmax(0,1fr)}.av{width:38px;height:38px}.fi small{display:none}.fi b{font-size:14px}.vs b{font-size:16px}.tag2{display:none}.mine,.theirs{padding:6px}.ft-l,.ft-r{gap:6px}.tl b{font-size:11px}.tl span{font-size:11px}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}
+.chip{border:2px solid var(--line);background:var(--paper);padding:4px 10px;font-size:14px}
+.chip.rule{background:var(--gold);color:#141216;border-color:#141216}
+.pw em{font-style:normal;color:light-dark(#127a3a,#4ee08a);font-weight:900;margin-left:2px}
+.tag2.red{background:var(--red)}
+.mu.struck .theirs{opacity:.45}
+.relics{width:100%}.relics h3{font-size:24px;margin-bottom:10px}
+.rg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.relic{text-align:left;padding:14px 16px;min-height:44px}
+.relic b{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:21px;display:block}
+.relic span{display:block;margin:4px 0 8px}
+.relic em{font-style:normal;font-weight:900;color:var(--redd);font-size:14px}
+.relic:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--line)}
+.arcs{display:grid;gap:10px}
+.arcopt{grid-template-columns:minmax(0,1fr)}
+.spin.one{grid-template-columns:minmax(0,1fr)}
+.link{background:none;border:0;padding:0;color:var(--redd);font-weight:900;text-decoration:underline;min-height:0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.mode:hover{transform:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><button class="home" id="home" aria-label="Back to start"><h1>Arc Draft</h1></button><span class="tag" id="tag">Daily anime draft</span></div></header>
+<main class="wrap" id="app">
+<p>Loading the draft board…</p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+/* Roles: L Lead, R Rival, M Mentor, B Brawler, S Strategist, U Support, V Villain; W = Wildcard slot */
+const ROLES=[["L","Lead"],["R","Rival"],["M","Mentor"],["B","Brawler"],["S","Strategist"],["U","Support"],["V","Villain"],["W","Wildcard"]];
+const RN=Object.fromEntries(ROLES);
+const ARCS=[
+{s:"Naruto",a:"Chunin Exams",c:[["Naruto Uzumaki","L",84,"Beat Neji in the finals; summoned Gamabunta"],["Sasuke Uchiha","R",85,"Chidori debut against Gaara"],["Gaara","V",90,"Crushed Rock Lee; Shukaku unleashed"],["Orochimaru","V",95,"Invaded the Leaf; killed the Third Hokage"],["Hiruzen Sarutobi","M",93,"Reaper Death Seal on Orochimaru"],["Rock Lee","B",82,"Opened five inner gates"],["Neji Hyuga","R",80,"Eight Trigrams Sixty-Four Palms"],["Shikamaru Nara","S",76,"Out-thought Temari, then forfeited"],["Kakashi Hatake","M",88,"Taught Sasuke the Chidori"],["Jiraiya","M",91,"Trained Naruto to summon"],["Kabuto Yakushi","S",78,"Orochimaru's spy among the genin"],["Temari","B",74,"Wind scythe swept Tenten away"],["Hinata Hyuga","U",66,"Refused to quit against Neji"],["Sakura Haruno","U",62,"Fought Ino to a draw"]]},
+{s:"Naruto Shippuden",a:"Pain's Assault",c:[["Naruto Uzumaki","L",96,"Sage Mode; defeated all Six Paths"],["Nagato","V",97,"Almighty Push flattened the Leaf"],["Konan","V",84,"Paper angel of the Akatsuki"],["Kakashi Hatake","M",85,"Held Pain off until his chakra ran dry"],["Fukasaku","M",80,"Sage toad who fought beside Naruto"],["Tsunade","U",88,"Shielded the whole village through Katsuyu"],["Hinata Hyuga","U",72,"Stood alone in front of Pain"],["Shikaku Nara","S",80,"Read Pain's abilities from reports"],["Choji Akimichi","B",70,"Carried Pain's secret to the Hokage"],["Danzo Shimura","S",79,"Seized power while the village burned"],["Shizune","U",64,"Kept the intel network running"]]},
+{s:"Naruto Shippuden",a:"Fourth Great Ninja War",c:[["Naruto Uzumaki","L",98,"Kurama Chakra Mode; Six Paths power"],["Sasuke Uchiha","R",97,"Rinnegan and Perfect Susanoo"],["Madara Uchiha","V",99,"Became the Ten-Tails jinchuriki"],["Obito Uchiha","V",94,"Masked leader of the war"],["Kaguya Otsutsuki","V",98,"Rabbit goddess behind it all"],["Might Guy","B",98,"Eighth Gate: Night Guy"],["Itachi Uchiha","S",92,"Stopped the Edo Tensei"],["Kakashi Hatake","M",92,"Double Kamui Susanoo"],["Minato Namikaze","M",93,"Returned to fight beside his son"],["Hashirama Senju","M",97,"God of Shinobi, reanimated"],["Sakura Haruno","U",82,"Hundred Healings seal"],["Gaara","U",86,"Kazekage; shielded the Fourth Division"],["Kabuto Yakushi","S",90,"Sage Mode; ran the Edo Tensei"],["Shikaku Nara","S",82,"Commanded the Allied Forces"]]},
+{s:"One Piece",a:"Marineford",c:[["Monkey D. Luffy","L",88,"Fought through the war to reach Ace"],["Whitebeard","M",99,"Shook the world; died standing"],["Akainu","V",96,"Killed Ace; scarred Luffy"],["Portgas D. Ace","B",85,"Fire Fist, freed at the scaffold"],["Aokiji","B",92,"Froze the whole bay"],["Kizaru","B",91,"Light-speed kicks"],["Sengoku","S",93,"Fleet Admiral's war plan"],["Marco","U",90,"Phoenix regeneration"],["Blackbeard","V",94,"Stole the Tremor-Tremor Fruit"],["Jinbe","U",82,"Shielded Luffy from Akainu"],["Boa Hancock","U",87,"Slipped Luffy the key to Ace's cuffs"],["Emporio Ivankov","U",78,"Kept Luffy alive with hormones"],["Dracule Mihawk","R",95,"Split an iceberg in passing"],["Shanks","M",97,"Ended the war with one sentence"],["Crocodile","R",84,"Switched sides to guard Luffy"],["Buggy","S",60,"Somehow came out a celebrity"]]},
+{s:"One Piece",a:"Wano: Onigashima Raid",c:[["Monkey D. Luffy","L",99,"Gear 5 awakening; defeated Kaido"],["Kaido","V",99,"The world's strongest creature"],["Big Mom","V",96,"Emperor who took on Law and Kid"],["Roronoa Zoro","R",95,"Beat King with Conqueror's Haki"],["Sanji","B",90,"Beat Queen with Ifrit Jambe"],["Trafalgar Law","S",91,"Awakened his Op-Op Fruit"],["Eustass Kid","R",91,"Brought down Big Mom"],["Yamato","B",90,"Held Kaido off while Luffy recovered"],["Marco","U",89,"Held off King and Queen"],["Nico Robin","S",82,"Defeated Black Maria"],["Jinbe","B",85,"Defeated Who's-Who"],["Tony Tony Chopper","U",74,"Cured the Ice Oni plague"],["Kin'emon","B",78,"Led the Red Scabbards"],["Nami","U",70,"Brought down Ulti with Zeus"],["Kurozumi Orochi","V",58,"Shogun of Wano"]]},
+{s:"Dragon Ball Z",a:"Frieza Saga",c:[["Goku","L",95,"First Super Saiyan transformation"],["Frieza","V",97,"Full-power final form"],["Vegeta","R",88,"Zenkai boosts all over Namek"],["Gohan","B",78,"Hidden potential unlocked by Guru"],["Piccolo","M",86,"Fused with Nail"],["Krillin","U",70,"Destructo Disc took Frieza's tail"],["Captain Ginyu","S",80,"Body Change on Goku"],["Recoome","B",78,"Ginyu Force muscle"],["Dende","U",74,"Healed the fighters mid-battle"],["Bulma","S",64,"Kept the Dragon Radar running on Namek"],["Zarbon","B",72,"Monstrous transformation"],["King Kai","M",70,"Coached from Other World"]]},
+{s:"Dragon Ball Z",a:"Cell Games",c:[["Gohan","L",97,"Super Saiyan 2; Father-Son Kamehameha"],["Cell","V",96,"Perfect form, rebuilt from one cell"],["Goku","M",94,"Trained Gohan to surpass him"],["Vegeta","R",90,"Super Vegeta's Big Bang Attack"],["Future Trunks","B",87,"Bulked-up Ultra form"],["Piccolo","M",85,"Fused with Kami"],["Android 16","U",80,"Gentle giant who gave his life"],["Android 18","B",82,"Broke Vegeta's arm"],["Krillin","U",70,"Held the off switch and didn't use it"],["Tien","S",72,"Neo Tri-Beam stalled Cell"],["Mr. Satan","S",55,"Took credit for everything"],["Dr. Gero","S",76,"Built the androids"]]},
+{s:"Bleach",a:"Soul Society",c:[["Ichigo Kurosaki","L",90,"Bankai in three days; beat Byakuya"],["Byakuya Kuchiki","R",89,"Senbonzakura Kageyoshi"],["Kenpachi Zaraki","B",92,"Fought Ichigo for fun"],["Sosuke Aizen","V",98,"Faked his death; took the Hogyoku"],["Yoruichi Shihoin","M",87,"Flash goddess; trained Ichigo"],["Kisuke Urahara","S",90,"Planned everything from afar"],["Genryusai Yamamoto","M",96,"Captain-Commander's flame sword"],["Renji Abarai","R",80,"Bankai against Ichigo"],["Uryu Ishida","R",76,"Quincy final form against Mayuri"],["Gin Ichimaru","V",86,"Aizen's smiling lieutenant"],["Mayuri Kurotsuchi","S",82,"Poison and contingency plans"],["Rukia Kuchiki","U",70,"The reason for the whole rescue"],["Orihime Inoue","U",68,"Rejection of fate itself"],["Yasutora Sado","B",70,"Arm of the Giant"]]},
+{s:"Hunter x Hunter",a:"Yorknew City",c:[["Kurapika","L",90,"Chain Jail on Uvogin"],["Chrollo Lucilfer","V",94,"Head of the Phantom Troupe"],["Uvogin","B",88,"Big Bang Impact"],["Hisoka","R",89,"Playing every side at once"],["Silva Zoldyck","M",93,"Fought Chrollo to a stalemate"],["Zeno Zoldyck","B",92,"Dragon Dive"],["Feitan","B",84,"Pain Packer"],["Pakunoda","S",80,"Memory bullets for the Troupe"],["Machi","U",78,"Nen threads that stitch anything"],["Nobunaga","B",80,"Fastest blade in the Troupe"],["Shalnark","S",79,"Phone-antenna puppeteer"],["Killua Zoldyck","R",74,"Pulled hearts out of hired guards"],["Gon Freecss","L",70,"Stared down the Troupe while captured"],["Leorio","U",62,"Ran the auction-floor schemes"]]},
+{s:"Hunter x Hunter",a:"Chimera Ant",c:[["Gon Freecss","L",92,"Sacrificed his future for one punch"],["Killua Zoldyck","R",86,"Godspeed debut"],["Meruem","V",99,"King of the Chimera Ants"],["Isaac Netero","M",98,"Hundred-Type Guanyin Bodhisattva"],["Neferpitou","V",93,"Royal Guard who killed Kite"],["Shaiapouf","S",86,"The King's scheming guard"],["Menthuthuyoupi","B",90,"Rage-fueled transformations"],["Knuckle Bine","B",78,"Hakoware interest bombs"],["Morel Mackernasey","S",80,"Deep Purple smoke soldiers"],["Zeno Zoldyck","B",88,"Dragon Dive into the palace"],["Kite","M",82,"Crazy Slots"],["Shoot McMahon","U",74,"Floating hands support"],["Komugi","U",65,"Taught the King Gungi"],["Palm Siberia","S",72,"Spy in the palace"]]},
+{s:"Attack on Titan",a:"Return to Shiganshina",c:[["Eren Yeager","L",85,"Hardened fists; sealed the wall"],["Levi Ackerman","B",98,"Carved up the Beast Titan"],["Erwin Smith","M",92,"Led the final charge"],["Armin Arlert","S",86,"Burned out Bertolt's Colossal Titan"],["Mikasa Ackerman","B",88,"Thunder spears on the Armored Titan"],["Zeke Yeager","V",92,"Beast Titan rock barrage"],["Reiner Braun","R",88,"The Armored Titan"],["Bertolt Hoover","V",87,"Colossal Titan detonation"],["Hange Zoe","S",80,"Thunder spear tactics"],["Jean Kirstein","U",72,"Held the squad together"],["Sasha Blouse","U",70,"Sharpshooter on the walls"],["Floch Forster","U",58,"Carried Erwin back alive"]]},
+{s:"Jujutsu Kaisen",a:"Shibuya Incident",c:[["Yuji Itadori","L",86,"Black Flash after Black Flash on Mahito"],["Ryomen Sukuna","V",99,"Malevolent Shrine across Shibuya"],["Satoru Gojo","M",99,"Unlimited Void for 0.2 seconds"],["Mahito","V",90,"Instant Spirit Body of Distorted Killing"],["Kenjaku","S",95,"Sealed Gojo in the Prison Realm"],["Kento Nanami","M",82,"Ten-to-three ratio, overtime"],["Megumi Fushiguro","R",78,"Summoned Mahoraga as a last resort"],["Nobara Kugisaki","U",74,"Resonance on Mahito's clone"],["Toji Fushiguro","B",92,"Returned through a botched ritual"],["Jogo","B",88,"Volcanic Maximum: Meteor"],["Choso","R",84,"Piercing Blood"],["Aoi Todo","B",85,"Boogie Woogie swaps"],["Mei Mei","S",78,"Bird Strike on Uro"]]},
+{s:"Demon Slayer",a:"Mugen Train",c:[["Kyojuro Rengoku","M",93,"Ninth Form: Rengoku"],["Akaza","V",95,"Upper Moon Three"],["Enmu","V",80,"Fused with the train itself"],["Tanjiro Kamado","L",76,"Woke himself from Enmu's dream"],["Inosuke Hashibira","B",72,"Found the train's neck"],["Zenitsu Agatsuma","B",72,"Fought asleep, as always"],["Nezuko Kamado","U",72,"Blood Demon Art burned the flesh"]]},
+{s:"Demon Slayer",a:"Entertainment District",c:[["Tanjiro Kamado","L",85,"Demon Slayer Mark awakens"],["Tengen Uzui","M",90,"Musical Score technique"],["Gyutaro","V",90,"Upper Moon Six"],["Daki","V",82,"Obi sash shredding"],["Nezuko Kamado","U",82,"Burned the poison out of Tengen"],["Zenitsu Agatsuma","B",80,"Thunderclap and Flash: Godspeed"],["Inosuke Hashibira","B",78,"Took a scythe through the heart and kept going"],["Muzan Kibutsuji","V",95,"Cameo from the shadows"],["Makio","U",62,"One of Tengen's three kunoichi"]]},
+{s:"My Hero Academia",a:"Kamino Ward",c:[["All Might","M",97,"United States of Smash"],["All For One","V",97,"Stole and stacked quirks"],["Izuku Midoriya","L",78,"Planned a jump to rescue Bakugo"],["Katsuki Bakugo","R",76,"Blasted his way out of the villains' grip"],["Endeavor","B",88,"Flame Lord of the No. 2 spot"],["Gran Torino","M",82,"Jet-speed veteran"],["Best Jeanist","U",82,"Bound the whole League in fibers"],["Edgeshot","S",78,"Paper-thin infiltration"],["Mt. Lady","B",70,"Giant-size takedown"],["Tomura Shigaraki","V",82,"League of Villains leader"],["Dabi","V",78,"Blue flames"],["Momo Yaoyorozu","S",72,"Built the tracker that found Bakugo"],["Eijiro Kirishima","B",70,"Hardened himself and called the rescue"]]},
+{s:"Fullmetal Alchemist: Brotherhood",a:"The Promised Day",c:[["Edward Elric","L",92,"Traded his alchemy for Al"],["Alphonse Elric","U",88,"Gave his soul for Ed's arm"],["Roy Mustang","R",92,"Burned Envy to the core"],["Father","V",99,"Swallowed God"],["King Bradley","V",94,"Wrath, with the Ultimate Eye"],["Pride","V",90,"Shadow tendrils under Central"],["Envy","V",82,"Shapeshifter who provoked Mustang"],["Scar","B",88,"Reverse transmutation circle"],["Alex Louis Armstrong","B",85,"Hereditary artistry of alchemy"],["Olivier Mira Armstrong","M",87,"Briggs commander"],["Izumi Curtis","M",88,"Teacher who fought on through the bleeding"],["Van Hohenheim","M",96,"Philosopher's Stone counter-circle"],["Ling Yao","R",90,"Greed's vessel"],["Riza Hawkeye","U",80,"Mustang's eyes and aim"],["Mei Chang","U",78,"Alkahestry healing"]]},
+{s:"Death Note",a:"The Yotsuba Arc",c:[["Light Yagami","L",96,"Got his memory back and his notebook"],["L","R",98,"Handcuffed himself to his prime suspect"],["Ryuk","U",80,"Here for the apples"],["Misa Amane","U",78,"Shinigami eyes"],["Rem","U",88,"Gave her life to protect Misa"],["Soichiro Yagami","M",70,"Chief of the task force"],["Kyosuke Higuchi","V",72,"The Yotsuba Kira"],["Watari","U",75,"L's right hand"],["Touta Matsuda","B",58,"Accidentally useful"]]},
+{s:"JoJo's Bizarre Adventure",a:"Stardust Crusaders: Cairo",c:[["Jotaro Kujo","L",95,"Stopped time himself"],["DIO","V",97,"The World"],["Joseph Joestar","M",82,"Hermit Purple and old tricks"],["Jean Pierre Polnareff","R",82,"Silver Chariot"],["Noriaki Kakyoin","S",84,"Cracked The World's secret"],["Muhammad Avdol","U",80,"Magician's Red"],["Iggy","U",74,"The Fool, who gave everything"],["Vanilla Ice","V",88,"Cream's void"],["Hol Horse","S",60,"Number two to someone"]]},
+{s:"One-Punch Man",a:"Monster Association",c:[["Saitama","L",99,"Serious punches"],["Garou","V",96,"Cosmic Fear Mode"],["Tatsumaki","B",94,"Lifted the entire lair"],["Silver Fang","M",90,"Water Stream Rock Smashing Fist"],["Bomb","B",86,"Whirlwind Iron Cutting Fist"],["Flashy Flash","B",88,"Flash-speed swordsmanship"],["Atomic Samurai","B",88,"Atomic Slash"],["Psykos","S",90,"Merged with Orochi"],["Monster King Orochi","V",89,"Head of the Association"],["Genos","U",82,"Upgraded and rebuilt again"],["Child Emperor","S",80,"Brave Giant mech"],["Metal Bat","B",82,"Fighting spirit"],["King","S",60,"King Engine bluff"]]},
+{s:"Mob Psycho 100",a:"Claw",c:[["Shigeo Kageyama","L",95,"Hit 100% to protect the city"],["Arataka Reigen","M",72,"Walked into Claw headquarters with salt"],["Teruki Hanazawa","R",82,"Psychic Sword"],["Ritsu Kageyama","U",78,"Awakened powers on the inside"],["Sho Suzuki","R",85,"Rebel son of the boss"],["Toichiro Suzuki","V",95,"Built a miniature sun"],["Shimazaki","B",86,"Blind teleporting fighter"],["Katsuya Serizawa","B",88,"Umbrella-wielding ace"],["Dimple","U",66,"Spirit with big plans"]]},
+{s:"Frieren: Beyond Journey's End",a:"First-Class Mage Exam",c:[["Frieren","L",95,"Saw through every illusion in the dungeon"],["Fern","U",86,"Passed the exam; outdrew Frieren's copy"],["Serie","M",99,"Living grimoire of the age of myth"],["Denken","S",85,"Fought on with his fists when mana ran out"],["Übel","R",86,"Cuts anything she can imagine cutting"],["Wirbel","B",82,"Northern Magic Corps captain"],["Land","S",80,"Never fights in person"],["Methode","U",82,"Restraint and healing magic"],["Genau","M",84,"Examiner who fought the clones"],["Sense","M",85,"First exam's proctor"],["Lawine","U",66,"Ice magic, quick temper"],["Kanne","U",66,"Water magic, quicker temper"]]},
+{s:"Chainsaw Man",a:"Control Devil",c:[["Denji","L",88,"Became the true Chainsaw Man"],["Makima","V",98,"The Control Devil"],["Pochita","U",95,"Hero of Hell"],["Power","U",78,"Blood Devil who came back for him"],["Aki Hayakawa","R",80,"Fought to the end as the Gun Fiend"],["Kishibe","M",86,"Strongest Devil Hunter"],["Angel Devil","U",70,"Life-draining touch"],["Kobeni Higashiyama","B",74,"Surprisingly lethal"]]},
+{s:"Solo Leveling",a:"Jeju Island Raid",c:[["Sung Jinwoo","L",96,"Shadow army took the island"],["Ant King","V",94,"Apex of the Jeju nest"],["Beru","B",92,"The Ant King, reborn as a shadow"],["Goto Ryuji","R",88,"Japan's strongest S-rank"],["Cha Hae-In","R",86,"Sword dancer of the raid"],["Choi Jong-In","B",82,"Ultimate fire mage"],["Baek Yoonho","B",80,"Beast-form White Tiger"],["Min Byung-Gu","U",74,"Healer who held the line"],["Woo Jinchul","S",70,"Hunter Association inspector"]]}
+,{s:"Naruto",a:"Land of Waves",c:[["Naruto Uzumaki","L",68,"First flash of the Nine-Tails"],["Sasuke Uchiha","R",70,"Awakened his Sharingan"],["Kakashi Hatake","M",86,"Lightning Blade on Zabuza"],["Zabuza Momochi","V",84,"Demon of the Hidden Mist"],["Haku","B",78,"Demonic Ice Mirrors"],["Sakura Haruno","U",55,"Guarded Tazuna on the bridge"],["Tazuna","U",55,"Bridge builder"],["Gato","S",55,"Shipping tycoon with hired muscle"]]},
+{s:"Dragon Ball Z",a:"Majin Buu",c:[["Goku","L",97,"Super Saiyan 3; Spirit Bomb finished Kid Buu"],["Vegeta","R",94,"Majin Vegeta's Final Explosion"],["Gohan","B",95,"Ultimate Gohan, unlocked by the Elder Kai"],["Gotenks","B",93,"Super Saiyan 3 fusion"],["Vegito","B",99,"Potara fusion that toyed with Super Buu"],["Majin Buu","V",98,"Kid Buu, pure destruction"],["Dabura","V",86,"King of the Demon Realm"],["Babidi","S",72,"Wizard who woke Buu"],["Piccolo","S",84,"Trained Gotenks in the Time Chamber"],["Elder Kai","M",80,"Unlocked Gohan's full power"],["Supreme Kai","M",78,"Guardian of the universe"],["Mr. Satan","U",62,"Befriended Buu; rallied the world for the Spirit Bomb"]]},
+{s:"Dragon Ball Super",a:"Tournament of Power",c:[["Goku","L",99,"Mastered Ultra Instinct"],["Jiren","V",99,"Pride Trooper beyond the gods"],["Vegeta","R",96,"Broke his limits mid-fight"],["Frieza","V",95,"Golden Frieza, fighting for Universe 7"],["Android 17","U",92,"Last one standing for Universe 7"],["Gohan","B",90,"Universe 7's mystic powerhouse"],["Toppo","B",93,"God of Destruction candidate"],["Hit","S",92,"Time-skip assassin"],["Kefla","R",91,"Potara-fused Saiyan"],["Beerus","M",99,"God of Destruction"],["Whis","M",99,"Angel who trained Goku and Vegeta"],["Piccolo","S",82,"Kept the team organized"],["Android 18","U",84,"Protected Krillin's spot to the end"]]},
+{s:"One Piece",a:"Enies Lobby",c:[["Monkey D. Luffy","L",86,"Gear Second and Third debut; beat Lucci"],["Rob Lucci","V",88,"CP9's strongest"],["Roronoa Zoro","R",82,"Asura against Kaku"],["Sanji","B",80,"Diable Jambe against Jabra"],["Kaku","B",80,"Giraffe-form swordsman"],["Jabra","B",76,"Wolf-form fighter"],["Franky","B",76,"Beat Fukuro"],["Nico Robin","U",70,"Declared she wants to live"],["Tony Tony Chopper","U",70,"Monster Point rampage"],["Nami","U",66,"Beat Kalifa"],["Usopp","S",68,"Sniper King"],["Spandam","S",55,"Pressed the Buster Call button"]]},
+{s:"Bleach",a:"Hueco Mundo",c:[["Ichigo Kurosaki","L",91,"Full Hollow mask; beat Grimmjow"],["Ulquiorra Cifer","V",94,"Segunda Etapa"],["Nnoitra Gilga","V",86,"Fifth Espada"],["Grimmjow Jaegerjaquez","R",88,"Sixth Espada"],["Rukia Kuchiki","R",74,"Took down Aaroniero"],["Renji Abarai","R",78,"Fought Szayelaporro"],["Kenpachi Zaraki","B",90,"Cut down Nnoitra"],["Yasutora Sado","B",74,"Brazo Izquierda del Diablo"],["Byakuya Kuchiki","M",88,"Defeated Zommari"],["Mayuri Kurotsuchi","S",86,"Dissected Szayelaporro"],["Uryu Ishida","S",76,"Defeated Cirucci"],["Orihime Inoue","U",72,"Restored a body from nothing"],["Nelliel","U",82,"Former Third Espada"]]},
+{s:"Bleach",a:"Thousand-Year Blood War",c:[["Ichigo Kurosaki","L",97,"Reforged Zangetsu; true Bankai"],["Yhwach","V",99,"The Almighty"],["Jugram Haschwalth","V",94,"The Balance"],["Gerard Valkyrie","V",93,"The Miracle"],["Genryusai Yamamoto","M",98,"Zanka no Tachi"],["Retsu Unohana","M",94,"The first Kenpachi"],["Kenpachi Zaraki","B",95,"Released Nozarashi"],["Toshiro Hitsugaya","B",88,"Adult-form Bankai"],["Byakuya Kuchiki","R",92,"Hakuteiken"],["Uryu Ishida","R",90,"Antithesis"],["Kisuke Urahara","S",92,"Kannonbiraki Benihime Aratame"],["Shunsui Kyoraku","S",93,"Katen Kyokotsu: Karamatsu Shinju"],["Mayuri Kurotsuchi","S",90,"Out-experimented Pernida"]]},
+{s:"Hunter x Hunter",a:"Hunter Exam",c:[["Gon Freecss","L",62,"Took Hisoka's badge"],["Killua Zoldyck","R",70,"Disqualified himself in the finale"],["Kurapika","S",64,"Talked the group through Trick Tower"],["Leorio","U",56,"Gambled his hours away in Trick Tower"],["Hisoka","V",88,"Playing with the candidates"],["Illumi Zoldyck","V",86,"Disguised as Gittarackur"],["Isaac Netero","M",96,"Toyed with Gon and Killua for the ball"],["Satotz","M",74,"Ran the first phase"],["Menchi","M",70,"Gourmet examiner"],["Hanzo","B",70,"Ninja who fought Gon"],["Tonpa","S",55,"Rookie crusher"]]},
+{s:"Attack on Titan",a:"The Rumbling",c:[["Eren Yeager","V",99,"The Rumbling; Founding Titan"],["Armin Arlert","L",88,"Colossal Titan at the fort"],["Mikasa Ackerman","B",90,"Ended it with one strike"],["Levi Ackerman","B",92,"Fought on with one eye"],["Reiner Braun","R",86,"Armored Titan held the line"],["Annie Leonhart","R",84,"The Female Titan returned"],["Hange Zoe","M",82,"Bought the flying boat its time"],["Jean Kirstein","S",76,"Led the charge on the Founder's back"],["Pieck Finger","S",80,"Cart Titan"],["Falco Grice","U",78,"Jaw Titan took flight"],["Connie Springer","U",70,"Thunder spears on the bones"],["Zeke Yeager","V",88,"His final scream in the Paths"]]},
+{s:"Jujutsu Kaisen",a:"Hidden Inventory",c:[["Satoru Gojo","L",95,"Awakened to Hollow Purple"],["Toji Fushiguro","V",96,"The Sorcerer Killer"],["Suguru Geto","R",88,"Cursed Spirit Manipulation"],["Shoko Ieiri","U",74,"Reverse cursed technique healer"],["Kento Nanami","B",70,"Second-year with a ratio"],["Yu Haibara","B",62,"Cheerful junior sorcerer"],["Riko Amanai","U",55,"Star Plasma Vessel"],["Misato Kuroi","U",55,"Riko's guardian"]]},
+{s:"My Hero Academia",a:"Final War",c:[["Izuku Midoriya","L",95,"Every One For All quirk; the last punch"],["Tomura Shigaraki","V",98,"Shigaraki fused with All For One"],["All For One","V",94,"Regressed to his youth"],["Dabi","V",90,"Burned himself to the end"],["Himiko Toga","V",82,"Copied quirks to save Ochaco"],["Katsuki Bakugo","R",91,"Cluster; revived mid-battle"],["Shoto Todoroki","R",88,"Phosphor flames against Dabi"],["Endeavor","M",88,"Burned out All For One"],["All Might","M",70,"Armored suits, no quirk"],["Hawks","S",84,"Kept flying without his wings"],["Eraser Head","S",78,"Erased All For One"],["Star and Stripe","B",90,"New Order"],["Mirio Togata","B",82,"Permeation, power restored"],["Ochaco Uraraka","U",80,"Reached Toga"]]},
+{s:"Demon Slayer",a:"Infinity Castle",c:[["Tanjiro Kamado","L",88,"Selfless state against Akaza"],["Giyu Tomioka","R",88,"Demon Slayer Mark against Akaza"],["Akaza","V",95,"Upper Moon Three, again"],["Doma","V",95,"Upper Moon Two"],["Kokushibo","V",98,"Upper Moon One"],["Gyomei Himejima","M",96,"The strongest Hashira"],["Sanemi Shinazugawa","B",90,"Marechi blood"],["Muichiro Tokito","B",88,"Red blade against Kokushibo"],["Zenitsu Agatsuma","B",86,"Seventh Form: Honoikazuchi no Kami"],["Inosuke Hashibira","B",80,"Avenged his mother on Doma"],["Shinobu Kocho","S",82,"Poisoned herself to beat Doma"],["Kanao Tsuyuri","U",80,"Higan eyes"],["Genya Shinazugawa","U",74,"Ate demon flesh to fight on"]]},
+{s:"Yu Yu Hakusho",a:"Dark Tournament",c:[["Yusuke Urameshi","L",90,"Spirit Gun at full power"],["Younger Toguro","V",94,"One hundred percent"],["Elder Toguro","V",82,"A body that won't die"],["Karasu","V",84,"Bomb devil"],["Kazuma Kuwabara","R",80,"Spirit Sword"],["Hiei","B",88,"Dragon of the Darkness Flame"],["Jin","B",78,"Wind master"],["Kurama","S",88,"Yoko Kurama returns"],["Sakyo","S",78,"Bet everything on the tournament"],["Genkai","M",86,"Passed on the Spirit Wave Orb"],["Koenma","U",65,"Prince of Spirit World"]]}
+];
+const TIERS=[[0,"Street"],[65,"Building"],[73,"City"],[80,"Mountain"],[86,"Continent"],[91,"Planet"],[95,"Star"],[98,"Universal"]];
+const FLOORS=[["Gate of Rookies",66],["Proving Grounds",70],["Hall of Rivals",74],["Shadow Corridor",78],["Crimson Stair",82],["Storm Terrace",85],["Hollow Spire",88],["Sky Bridge",91],["Throne Below Heaven",94],["The Summit",97]];
+const MODS={domain:["Domain Expansion","Their strongest guardian gets +4."],lair:["Villain's Lair","Their Villain gets +5."],home:["Home Ground","Your Lead gets +3 on this floor."],fog:["Fog of War","Duel odds are hidden on this floor."],rule:["Guardians' Rule","Tiebreaks go to the guardians."]};
+const RELICS={weights:["Training Weights","+2 to your whole squad."],chamber:["Time Chamber","+5 to your lowest-rated fighter."],stone:["Philosopher's Stone","+5 to your Lead."],finger:["Cursed Finger","+6 to your Villain, but −2 to your Support."],gear:["Gear Second","+5 to your Brawler."],senzu:["Senzu Bean","Next floor: your first lost duel is fought again."],wish:["Dragon Ball Wish","Your next 4-4 tiebreak is won automatically."],note:["Death Note Page","Next floor: their strongest guardian is struck down before the fight."]};
+const fr=s=>s.startsWith("Naruto")?"Naruto":s.startsWith("Dragon Ball")?"Dragon Ball":s;
+const FRANCH=[...new Set(ARCS.map(A=>fr(A.s)))];
+const POOL=ARCS.flatMap(A=>A.c.map(c=>({n:c[0],r:c[1],o:c[2],f:c[3],s:A.s,a:A.a})));
+
+const $=i=>document.getElementById(i);
+const app=$("app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hash=s=>{let h=1779033703;for(const ch of s){h=Math.imul(h^ch.charCodeAt(0),3432918353);h=h<<13|h>>>19}return h>>>0};
+const rng=seed=>{let a=hash(seed);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const shuffle=(arr,r)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=()=>dkey(new Date());
+const nice=k=>new Date(k+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric"});
+const store={get(k){try{return JSON.parse(localStorage.getItem("arcdraft."+k))}catch(e){return null}},set(k,v){try{localStorage.setItem("arcdraft."+k,JSON.stringify(v))}catch(e){}}};
+const code=()=>{const c="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const pct=p=>Math.max(1,Math.min(99,Math.round(p*100)))+"%";
+const sgn=n=>n>0?"+"+n:n<0?"−"+(-n):"";
+
+let S={view:"home",hard:false,audible:false};
+
+/* ---------- sprite ---------- */
+function sprite(name,role){
+  const h=hash(name),hue=h%360,v=(h>>>9)%3,sk=["#f6dcc6","#e9c3a0","#c98e66"][(h>>>4)%3];
+  const hair=`hsl(${hue} 70% ${role==="V"?28:44}%)`,bg=`hsl(${(hue+180)%360} 60% 88%)`;
+  const rays=Array.from({length:14},(_,i)=>{const a=i/14*Math.PI*2,b=a+.12;return`M50 44L${50+90*Math.cos(a)} ${44+90*Math.sin(a)}L${50+90*Math.cos(b)} ${44+90*Math.sin(b)}Z`}).join("");
+  const hairs=[
+   `M24 46C20 26 30 12 50 12S80 26 76 46L70 30L64 40L58 24L50 38L42 22L36 40L30 30Z M22 40L10 30L26 34M78 40L90 30L74 34`,
+   `M23 52C18 24 32 13 50 13S82 24 77 52L72 34C62 38 44 36 34 28L28 52Z`,
+   `M22 76C14 40 26 13 50 13S86 40 78 76L72 76L72 36C60 40 42 36 30 28L28 76Z`][v];
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><rect width="100" height="100" fill="${bg}"/><path d="${rays}" fill="#fff" opacity=".7"/>
+  <path d="M18 100C20 78 34 70 50 70S80 78 82 100Z" fill="${role==="V"?"#2a2230":"#141216"}"/><path d="M42 62h16v12H42Z" fill="${sk}"/>
+  <ellipse cx="50" cy="44" rx="22" ry="24" fill="${sk}"/><path d="M28 48C30 64 40 68 50 68" stroke="#0002" stroke-width="4" fill="none"/>
+  <path d="M38 47l8 2M62 47l-8 2" stroke="#141216" stroke-width="2.4" stroke-linecap="round"/><rect x="39" y="50" width="6" height="7" rx="2" fill="#141216"/><rect x="55" y="50" width="6" height="7" rx="2" fill="#141216"/>
+  <rect x="40" y="51" width="2" height="2" fill="#fff"/><rect x="56" y="51" width="2" height="2" fill="#fff"/><path d="M46 61q4 2 8 0" stroke="#141216" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="${hairs}" fill="${hair}" stroke="#141216" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+
+/* ---------- draft ---------- */
+function newGame(kind,seed){
+  const r=rng("order:"+seed);
+  S={view:"draft",kind,seed,hard:S.hard,audible:S.audible,order:S.audible?shuffle(FRANCH,r):shuffle(ARCS.map((_,i)=>i),r),idx:0,respins:2,picks:{},cur:null,curF:null,last:null};
+  advance(false);
+}
+function eligible(ai){
+  const names=new Set(Object.values(S.picks).map(p=>p.n));
+  return ARCS[ai].c.some(c=>!names.has(c[0])&&slotFor(c[1]));
+}
+const arcsOf=F=>ARCS.map((A,i)=>i).filter(i=>fr(ARCS[i].s)===F);
+function slotFor(role){return !S.picks[role]?role:!S.picks.W?"W":null}
+function advance(anim){
+  let guard=0;
+  while(guard++<200){
+    if(S.idx>=S.order.length){S.order=S.order.concat(shuffle(S.order,rng("more:"+S.seed+S.idx)));}
+    const x=S.order[S.idx++];
+    if(S.audible){const ok=arcsOf(x).filter(eligible);if(ok.length){S.curF=x;S.cur=ok.length===1&&arcsOf(x).length===1?ok[0]:null;break}}
+    else if(eligible(x)){S.cur=x;break}
+  }
+  render(anim);
+}
+function pick(i){
+  const c=ARCS[S.cur].c[i],slot=slotFor(c[1]);
+  if(!slot)return;
+  S.picks[slot]={n:c[0],r:c[1],o:c[2],f:c[3],s:ARCS[S.cur].s,a:ARCS[S.cur].a};
+  S.last=slot;
+  if(Object.keys(S.picks).length===8){enterTower();return}
+  advance(true);
+}
+
+/* ---------- tower & power scaling ---------- */
+const tierOf=r=>{let i=0;TIERS.forEach((t,j)=>{if(r>=t[0])i=j});return i};
+function duelP(a,b){
+  const g=tierOf(a)-tierOf(b);
+  if(g>=2)return .97;if(g<=-2)return .03;
+  return 1/(1+Math.exp(-((a-b)/4+g*1.1)));
+}
+function buildTower(seed){
+  const r=rng("tower:"+seed),used=new Set();
+  return FLOORS.map(([nm,t])=>ROLES.map(([k])=>{
+    const c=POOL.filter(p=>!used.has(p.n)&&(k==="W"||p.r===k)).sort((a,b)=>Math.abs(a.o-t)-Math.abs(b.o-t)||a.n.localeCompare(b.n));
+    const x=c[Math.floor(r()*Math.min(4,c.length))];used.add(x.n);return x;
+  }));
+}
+function buildMods(seed){
+  const r=rng("mods:"+seed),keys=Object.keys(MODS);
+  return FLOORS.map((_,i)=>i<2?null:i===9?"domain":r()<.25?null:keys[Math.floor(r()*keys.length)]);
+}
+const capIdx=en=>en.reduce((b,x,i)=>x.o>en[b].o?i:b,0);
+const myEff=(k,f)=>S.picks[k].o+(S.boost[k]||0)+(S.mods[f]==="home"&&k==="L"?3:0);
+function enEff(f,i){const en=S.tower[f],m=S.mods[f];return en[i].o+(m==="domain"&&i===capIdx(en)?4:0)+(m==="lair"&&ROLES[i][0]==="V"?5:0)}
+const struck=f=>S.note>0&&!S.log[f]?capIdx(S.tower[f]):-1;
+function duelOdds(f,i){return i===struck(f)?1:duelP(myEff(S.lineup[i],f),enEff(f,i))}
+function floorOdds(f){
+  let d=[1];
+  S.lineup.forEach((k,i)=>{let p=duelOdds(f,i);const n=Array(d.length+1).fill(0);d.forEach((v,w)=>{n[w]+=v*(1-p);n[w+1]+=v*p});d=n});
+  if(S.senzu>0){/* approx: one retry adds chance of turning a loss */const avg=S.lineup.reduce((t,k,i)=>t+duelOdds(f,i),0)/8;const n=d.map(()=>0);d.forEach((v,w)=>{if(w<8){n[w+1]+=v*avg;n[w]+=v*(1-avg)}else n[w]+=v});d=n}
+  const tie=S.wish>0?1:S.mods[f]==="rule"?0:.5;
+  return d.reduce((t,v,w)=>t+(w>4?v:w===4?v*tie:0),0);
+}
+function enterTower(){
+  Object.assign(S,{view:"tower",tower:buildTower(S.seed),mods:buildMods(S.seed),lineup:ROLES.map(r=>r[0]),floor:0,log:[],sel:null,over:false,reveal:99,boost:{},relics:[],senzu:0,wish:0,note:0,offer:null});
+  save();render(true);
+}
+function fight(){
+  const f=S.floor,en=S.tower[f],r=rng("fight:"+S.seed+":"+f+":"+S.lineup.map(k=>S.picks[k].n).join()+S.relics.join());
+  const st=struck(f);
+  const duels=S.lineup.map((k,i)=>{const p=duelOdds(f,i);return{k,p,w:i===st||r()<p,st:i===st}});
+  if(st>=0)S.note--;
+  if(S.senzu>0){const d=duels.find(d=>!d.w);if(d){S.senzu--;d.sz=1;d.w=r()<d.p}}
+  const wins=duels.filter(d=>d.w).length;
+  let won=wins>4,tb=null;
+  if(wins===4){
+    if(S.wish>0){S.wish--;won=true;tb="wish"}
+    else if(S.mods[f]==="rule"){won=false;tb="rule"}
+    else{const mine=duels.reduce((t,d,i)=>t+(d.w?myEff(d.k,f):0),0),theirs=duels.reduce((t,d,i)=>t+(d.w?0:enEff(f,i)),0);won=mine>=theirs;tb="power"}
+  }
+  S.log[f]={duels,wins,won,tb};S.sel=null;S.reveal=reduce?99:0;
+  if(!won||f===FLOORS.length-1){S.over=true;streak()}
+  else if(f%2===1){const rr=rng("relic:"+S.seed+":"+f);S.offer=shuffle(Object.keys(RELICS),rr).slice(0,2)}
+  save();render(false);
+  if(!reduce){const iv=setInterval(()=>{const rows=app.querySelectorAll(".mu");rows[S.reveal]?.classList.add("shown");if(++S.reveal>=8){clearInterval(iv);render(false)}},260)}
+}
+function takeRelic(id){
+  const b=S.boost,add=(k,n)=>b[k]=(b[k]||0)+n;
+  if(id==="weights")ROLES.forEach(([k])=>add(k,2));
+  if(id==="chamber"){const lo=ROLES.map(r=>r[0]).reduce((a,k)=>S.picks[k].o+(b[k]||0)<S.picks[a].o+(b[a]||0)?k:a);add(lo,5)}
+  if(id==="stone")add("L",5);
+  if(id==="finger"){add("V",6);add("U",-2)}
+  if(id==="gear")add("B",5);
+  if(id==="senzu")S.senzu++;
+  if(id==="wish")S.wish++;
+  if(id==="note")S.note++;
+  S.relics.push(id);S.offer=null;S.floor++;S.reveal=99;save();render(true);
+}
+function climb(){S.floor++;S.reveal=99;save();render(true)}
+function cleared(){return S.log.filter(l=>l&&l.won).length}
+function save(){if(S.kind==="daily")store.set("tower."+S.seed,S)}
+function streak(){
+  if(S.kind!=="daily")return;
+  const st=store.get("streak")||{n:0,last:null},y=new Date();y.setDate(y.getDate()-1);
+  if(st.last!==S.seed){st.n=st.last===dkey(y)?st.n+1:1;st.last=S.seed;store.set("streak",st)}
+}
+function normalize(d){
+  d.boost=d.boost||{};d.relics=d.relics||[];d.senzu=d.senzu|0;d.wish=d.wish|0;d.note=d.note|0;d.audible=!!d.audible;
+  if(d.tower&&!d.mods)d.mods=FLOORS.map(()=>null);
+  if(d.view==="tower"&&!d.over&&d.log&&d.log[d.floor]&&d.log[d.floor].won&&!d.offer&&d.floor%2===1)d.offer=shuffle(Object.keys(RELICS),rng("relic:"+d.seed+":"+d.floor)).slice(0,2);
+  d.reveal=99;return d;
+}
+
+/* ---------- views ---------- */
+function boardHTML(){
+  return `<div class="board panel" aria-label="Your squad">${ROLES.map(([k,nm])=>{
+    const p=S.picks[k];
+    if(!p)return`<div class="slot empty"><span class="role">${nm}</span><div class="cap"><b>Open</b><span>${k==="W"?"Any role":"Draft a "+nm.toLowerCase()}</span></div></div>`;
+    return`<div class="slot${S.last===k?" new":""}">${sprite(p.n,p.r)}<span class="role">${nm}</span>${S.hard?"":`<span class="ovr">${p.o}</span>`}<div class="cap"><b>${esc(p.n)}</b><span>${esc(p.a)}</span></div></div>`}).join("")}</div>`;
+}
+function home(){
+  const k=today(),t=store.get("tower."+k),st=store.get("streak");
+  const streakT=st&&st.n?` Streak: ${st.n} day${st.n>1?"s":""}.`:"";
+  const dl=!t?["Today's climb",`${nice(k)} · Everyone gets the same spins and the same tower. One try.`]:t.over?["Today's result",`You cleared ${t.log.filter(l=>l&&l.won).length} of 10 floors. Tap to see your run.`]:t.view==="tower"?["Resume today's climb",`You're on floor ${t.floor+1}.`]:["Resume today's draft",`${Object.keys(t.picks||{}).length} of 8 drafted.`];
+  app.innerHTML=`<section class="hero">
+  <div><h2>Draft anime legends. Climb the tower.</h2>
+  <p>Spin a real anime and one of its story arcs, then take one character from that arc's ranked roster. Fill eight roles, from Lead and Rival to Mentor and Villain, then climb ten floors of enemy squads that get stronger as you rise. Every second floor you clear earns a relic. Lose one floor and your climb ends.</p>
+  <label class="toggle"><input type="checkbox" id="aud" ${S.audible?"checked":""}> Audible: the wheel picks the anime, you pick the arc</label>
+  <label class="toggle"><input type="checkbox" id="hard" ${S.hard?"checked":""}> Hard mode: no ratings while drafting, names A to Z</label>
+  <p class="note">${ARCS.length} arcs from ${FRANCH.length} series. Ratings and power tiers are our take on each character's strength in that arc.</p></div>
+  <div class="modes">
+   <button class="mode panel main" id="daily"><b>${dl[0]}</b><span>${dl[1]}${streakT}</span></button>
+   <button class="mode panel" id="free"><b>Free play</b><span>Unlimited drafts, a new tower every time.</span></button>
+   <div class="mode panel"><b>Friend duel</b><span>Same spins and same tower for you and a friend. Highest floor wins.</span>
+    <div class="row" style="margin-top:10px"><button class="btn hot" id="duelNew">New duel code</button><input type="text" id="duelCode" maxlength="6" placeholder="Code" aria-label="Friend's duel code"><button class="btn" id="duelJoin">Join</button></div></div>
+  </div></section>
+  <section class="tiers panel" aria-label="Power tiers"><h3>Power tiers</h3><div class="tl">${TIERS.map(([m,n],i)=>`<div style="--i:${i}"><b>${n}</b><span>${m?m+"+":"under 65"}</span></div>`).join("")}</div>
+  <p>Two tiers up is a near-certain win (97%). One tier up is a big edge. Within a tier, the higher rating usually wins.</p></section>
+  <section class="how">
+   <div class="panel"><h3>The spin</h3><p>Each spin lands on a series and an arc. The same character in different arcs carries a different rating: Wano Luffy is not Marineford Luffy. Two respins per draft.</p></div>
+   <div class="panel"><h3>The tower</h3><p>Ten floors, eight one-on-one duels each. Win five to clear. At 4-4, the side whose winners have more total power takes it.</p></div>
+   <div class="panel"><h3>Floor rules</h3><p>${Object.values(MODS).map(m=>`<b>${m[0]}</b>: ${m[1]}`).join(" ")}</p></div>
+   <div class="panel"><h3>Relics</h3><p>Clear floors 2, 4, 6 and 8 to pick one of two: ${Object.values(RELICS).map(m=>m[0]).join(", ")}.</p></div>
+  </section>`;
+  $("hard").onchange=e=>S.hard=e.target.checked;
+  $("aud").onchange=e=>S.audible=e.target.checked;
+  $("daily").onclick=()=>{if(t){S=normalize(t);render(true)}else newGame("daily",k)};
+  $("free").onclick=()=>newGame("free","free-"+Date.now()+Math.random());
+  $("duelNew").onclick=()=>newGame("duel",code());
+  $("duelJoin").onclick=()=>{const c=$("duelCode").value.trim().toUpperCase();if(/^[A-Z0-9]{4,8}$/.test(c))newGame("duel",c);else toast("Enter the 6-character code your friend sent")};
+}
+function modeLabel(){return(S.kind==="daily"?"Today's climb · "+nice(S.seed):S.kind==="duel"?"Duel code "+esc(S.seed):"Free play")+(S.audible?" · Audible":"")+(S.hard?" · Hard":"")}
+function draft(anim){
+  const n=Object.keys(S.picks).length,names=new Set(Object.values(S.picks).map(p=>p.n));
+  const top=`${boardHTML()}<div class="meta"><span>${n} of 8 drafted</span><span>${modeLabel()}</span></div>`;
+  if(S.cur===null){
+    const arcs=arcsOf(S.curF);
+    app.innerHTML=`${top}<div class="spin one"><div class="card panel arc"><small>Series</small><div class="disp" id="cs">${esc(S.curF)}</div></div></div>
+    <p class="sub">Audible: you call the arc</p>
+    <div class="pickhead"><h2>Pick an arc</h2><button class="btn" id="respin" ${S.respins?"":"disabled"}>Respin (${S.respins} left)</button></div>
+    <div class="arcs">${arcs.map(ai=>{const A=ARCS[ai],ok=eligible(ai),best=A.c.slice().sort((a,b)=>b[2]-a[2])[0];
+      return`<button class="opt arcopt" data-a="${ai}" ${ok?"":"disabled"}><span class="nm">${esc(A.a)}</span><span class="ft">${esc(A.s)} · ${A.c.length} characters${S.hard?"":` · best: ${esc(best[0])} ${best[2]}`}</span>${ok?"":`<span class="why">No open role fits this arc</span>`}</button>`}).join("")}</div>`;
+    app.querySelectorAll(".arcopt").forEach(b=>b.onclick=()=>{S.cur=+b.dataset.a;render(false)});
+  }else{
+  const arc=ARCS[S.cur];
+  let rows=arc.c.map((c,i)=>({c,i}));
+  rows=S.hard?rows.sort((a,b)=>a.c[0].localeCompare(b.c[0])):rows.sort((a,b)=>b.c[2]-a.c[2]);
+  app.innerHTML=`${top}
+  <div class="spin"><div class="card panel"><small>Series</small><div class="disp" id="cs">${esc(arc.s)}</div></div><div class="card panel arc"><small>Arc</small><div class="disp" id="ca">${esc(arc.a)}</div></div></div>
+  <p class="sub">${arc.c.length} characters on the board${S.audible?` · <button class="link" id="back">Change arc</button>`:""}</p>
+  <div class="pickhead"><h2>Pick one</h2><button class="btn" id="respin" ${S.respins?"":"disabled"}>Respin (${S.respins} left)</button></div>
+  <div class="list">${rows.map(({c,i})=>{
+    const taken=names.has(c[0]),slot=slotFor(c[1]),dis=taken||!slot;
+    const why=taken?"Already on your squad":!slot?RN[c[1]]+" and Wildcard are full":slot==="W"?"Goes to Wildcard":"";
+    return`<button class="opt" data-i="${i}" ${dis?"disabled":""}><span class="rl">${RN[c[1]]}</span><span><span class="nm">${esc(c[0])}</span>${S.hard?"":`<span class="ft">${esc(c[3])} · ${TIERS[tierOf(c[2])][1]} tier</span>`}${why?`<span class="why">${why}</span>`:""}</span>${S.hard?"":`<span class="rt${c[2]>=90?" hi":""}">${c[2]}</span>`}</button>`}).join("")}</div>`;
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>pick(+b.dataset.i));
+  $("back")&&($("back").onclick=()=>{S.cur=null;render(false)});
+  }
+  $("respin").onclick=()=>{if(!S.respins)return;S.respins--;advance(true)};
+  save();
+  if(anim&&!reduce){
+    const cs=$("cs"),ca=$("ca"),r=Math.random,fin=[cs.textContent,ca&&ca.textContent];let t=0;
+    const iv=setInterval(()=>{const x=ARCS[Math.floor(r()*ARCS.length)];cs.textContent=S.audible?fr(x.s):x.s;if(ca)ca.textContent=x.a;if(++t>9){clearInterval(iv);cs.textContent=fin[0];if(ca)ca.textContent=fin[1]}},60);
+  }
+}
+function fighter(p,side,eff,extra){
+  const d=eff-p.o;
+  return`<span class="ft-${side}"><span class="av">${sprite(p.n,p.r)}</span><span class="fi"><b>${esc(p.n)}</b><small>${esc(p.a)}</small><span class="pw"><i>${eff}</i>${d?`<em>${sgn(d)}</em>`:""} ${TIERS[tierOf(eff)][1]}</span>${extra||""}</span></span>`;
+}
+function tower(){
+  const f=S.floor,en=S.tower[f],L=S.log[f],[fname]=FLOORS[f],cap=en[capIdx(en)],mod=S.mods[f],fog=mod==="fog"&&!L,st=struck(f);
+  const strip=FLOORS.map((_,i)=>{const l=S.log[i];return`<span class="pip${l?(l.won?" won":" lost"):""}${i===f?" cur":""}" title="Floor ${i+1}${S.mods[i]?": "+MODS[S.mods[i]][0]:""}">${i+1}</span>`}).join("");
+  const done=L&&S.reveal>=8;
+  const tbt=L&&L.tb==="wish"?"Dragon Ball Wish took the tiebreak":L&&L.tb==="rule"?"Guardians' Rule: tiebreak lost":L&&L.wins===4?(L.won?"Cleared on the tiebreak":"Lost on the tiebreak"):"";
+  const head=!L?`<div class="odds"><b>${fog?"?":pct(floorOdds(f))}</b><span>chance to clear</span></div>`:done?`<div class="odds ${L.won?"w":"l"}"><b>${L.wins}-${8-L.wins}</b><span>${tbt||(L.won?"Floor cleared":"Floor lost")}</span></div>`:`<div class="odds"><b>…</b><span>Fighting</span></div>`;
+  const cnt={};S.relics.forEach(id=>cnt[id]=(cnt[id]||0)+1);
+  const inv=[...Object.entries(cnt).map(([id,n])=>RELICS[id][0]+(n>1?" ×"+n:"")),S.senzu?`Senzu Bean ready`:"",S.wish?`Wish ready`:"",S.note?`Death Note Page ready`:""].filter(Boolean);
+  const rows=S.lineup.map((k,i)=>{
+    const me=S.picks[k],op=en[i],d=L&&L.duels[i],p=d?d.p:duelOdds(f,i),isSt=d?d.st:i===st;
+    const res=d?`<span class="res ${d.w?"W":"L"}">${d.st?"Struck":d.w?"Win":"Loss"}${d.sz?" · Senzu":""}</span>`:"";
+    return`<div class="mu${d&&i<S.reveal?" shown":""}${d?(d.w?" dw":" dl"):""}${isSt?" struck":""}">
+      <button class="mine${S.sel===i?" sel":""}" data-i="${i}" ${L?"disabled":""} aria-label="Swap ${esc(me.n)}">${fighter(me,"l",myEff(k,f),`<span class="tag2">${RN[k]}</span>`)}</button>
+      <span class="vs"><b>${isSt?"KO":fog?"?":pct(p)}</b>${res||"<small>vs</small>"}</span>
+      <span class="theirs">${fighter(op,"r",enEff(f,i),isSt&&!d?`<span class="tag2 red">Struck down</span>`:"")}</span></div>`}).join("");
+  let foot;
+  if(!L)foot=`<button class="btn hot big" id="fight">Fight floor ${f+1}</button><span class="hint">${S.sel===null?"Tap two of your fighters to swap their matchups.":"Now tap another fighter to swap with "+esc(S.picks[S.lineup[S.sel]].n)+"."}</span>`;
+  else if(!done)foot=`<span class="hint">The duels are playing out…</span>`;
+  else if(!S.over&&!S.offer)foot=`<button class="btn hot big" id="climb">Climb to floor ${f+2}</button><span class="hint">${f%2===0?"Clear the next floor to claim a relic.":""}</span>`;
+  else if(!S.over)foot=`<div class="relics"><h3>Floor cleared. Claim a relic.</h3><div class="rg">${S.offer.map(id=>`<button class="relic panel" data-r="${id}"><b>${RELICS[id][0]}</b><span>${RELICS[id][1]}</span><em>Take it and climb to floor ${f+2}</em></button>`).join("")}</div></div>`;
+  else foot=`<div class="final panel"><div class="bigrec">${cleared()===10?"Summit reached":"Fell on floor "+(f+1)}</div><p>${cleared()===10?"All ten floors cleared. The tower bows.":`Cleared ${cleared()} of 10 floors. ${esc(cap.n)}'s squad held the ${esc(fname)}.`}</p>
+    <div class="row"><button class="btn" id="share">Copy result</button>${S.kind==="duel"?`<button class="btn" id="copycode">Copy duel code</button>`:""}<button class="btn" id="again">Free play</button></div></div>`;
+  app.innerHTML=`<div class="strip" aria-label="Tower progress">${strip}</div>
+  <section class="fhead"><div><small>Floor ${f+1} of 10 · ${modeLabel()}</small><h2>${esc(fname)}</h2><p>Guarded by ${esc(cap.n)}'s squad</p></div>${head}</section>
+  ${mod||inv.length?`<div class="chips">${mod?`<span class="chip rule"><b>${MODS[mod][0]}</b> ${MODS[mod][1]}</span>`:""}${inv.length?`<span class="chip"><b>Relics</b> ${esc(inv.join(" · "))}</span>`:""}</div>`:""}
+  <div class="mus panel"><div class="muh"><span>Your squad</span><span>Odds</span><span>Floor ${f+1} guardians</span></div>${rows}</div>
+  <div class="foot">${foot}</div>
+  <p class="note">Duels follow power scaling: two tiers up wins 97% of the time, one tier up is a strong favourite, and inside a tier it comes down to rating. Small +/− numbers come from relics and floor rules.</p>`;
+  app.querySelectorAll(".mine").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i;
+    if(S.sel===null)S.sel=i;else{if(S.sel!==i){const l=S.lineup;[l[S.sel],l[i]]=[l[i],l[S.sel]]}S.sel=null}
+    save();render(false);
+  });
+  app.querySelectorAll(".relic").forEach(b=>b.onclick=()=>takeRelic(b.dataset.r));
+  $("fight")&&($("fight").onclick=fight);
+  $("climb")&&($("climb").onclick=climb);
+  $("again")&&($("again").onclick=()=>newGame("free","free-"+Date.now()+Math.random()));
+  $("share")&&($("share").onclick=async()=>{
+    const marks=FLOORS.map((_,i)=>{const l=S.log[i];return!l?"⬛":l.won?"🟩":"🟥"}).join("");
+    const lines=ROLES.map(([k])=>`${RN[k]}: ${S.picks[k].n} (${S.picks[k].a})`).join("\n");
+    const hd=`Arc Draft tower ${S.kind==="daily"?nice(S.seed):S.kind==="duel"?"duel "+S.seed:"free play"}${S.audible?" · Audible":""}${S.hard?" · Hard":""} · ${cleared()}/10 floors`;
+    const rel=S.relics.length?"\nRelics: "+S.relics.map(id=>RELICS[id][0]).join(", "):"";
+    try{await navigator.clipboard.writeText(`${hd}\n${marks}\n${lines}${rel}`);toast("Result copied")}catch(e){toast("Copy isn't available here")}
+  });
+  $("copycode")&&($("copycode").onclick=async()=>{try{await navigator.clipboard.writeText(S.seed);toast("Code copied: "+S.seed)}catch(e){toast("Your code is "+S.seed)}});
+}
+function render(anim){
+  $("tag").textContent=S.view==="home"?"Daily anime draft":S.view==="draft"?"Drafting":S.over?"Climb over":"Tower floor "+(S.floor+1);
+  if(S.view==="home")home();else if(S.view==="draft")draft(anim);else tower();
+  if(anim){const el=S.view==="draft"?app.querySelector(".meta"):app;window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-12),behavior:reduce?"auto":"smooth"})}
+}
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",2200)}
+$("home").onclick=()=>{S={view:"home",hard:S.hard,audible:S.audible};render()};
+window.claude?.hot?.snapshot?.(()=>S);
+const start=d=>{if(d&&d.view&&d.view!=="done")S=normalize(d);render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
