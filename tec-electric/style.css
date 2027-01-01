@@ -16,7 +16,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:9;background:#fff;padding:10px}
 
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:10px clamp(18px,4vw,40px);background:var(--blue);color:#fff}
-.brand{font:800 27px/1 var(--head);text-decoration:none;margin-right:auto}
+.brand{display:flex;align-items:center;gap:10px;font:800 27px/1 var(--head);text-decoration:none;margin-right:auto}
 nav{display:flex;gap:24px;margin-right:12px}nav a{text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline;text-underline-offset:5px}
 #lang{min-height:46px;padding:8px 16px;background:none;border:2px solid #fff;border-radius:6px;color:#fff;font-weight:600}
 #lang:hover{background:#fff;color:var(--deep)}
@@ -28,7 +28,7 @@ nav{display:flex;gap:24px;margin-right:12px}nav a{text-decoration:none;padding:1
 .door,.box{background:var(--steel);border:1px solid #87939a;padding:20px}
 .door{border-radius:8px 0 0 8px;background:linear-gradient(100deg,#b9c3c8,#d9dfe2 70%,#c1cacf);box-shadow:inset -10px 0 14px -10px #0005}
 .box{border-radius:0 8px 8px 0;box-shadow:inset 0 0 0 9px #dfe4e7,inset 0 0 0 10px #929da4,0 18px 30px -14px #04243f99;padding:26px}
-.card{height:100%;min-height:470px;background:var(--paper);padding:22px 26px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 3px #0005;outline-offset:-4px}
+.card{height:100%;min-height:518px;background:var(--paper);padding:22px 26px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 3px #0005;outline-offset:-4px}
 .card h2{font:400 34px/1.05 var(--hand);letter-spacing:0}
 .card h3{font:700 17px/1.3 var(--body);letter-spacing:0;margin-top:2px}
 .card ol,.card ul{margin:4px 0 0;padding-left:22px;font-size:16px;line-height:1.42}.card li{margin-bottom:5px}

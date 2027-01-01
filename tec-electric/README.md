@@ -7,10 +7,12 @@ A static, `noindex` concept for tecelectricindy.com. The homepage is a working b
 - `style.css`: blue from TEC's site and shirt, yellow from 12-gauge house cable, steel and paper from a load center.
 - The form has no backend. It opens the visitor's own email app with the message filled in, addressed to TEC.
 
-## Confirm with TEC before launch
+## Confirmed (2027-01-01)
 
-- The individual services listed under Homes, Multi-family and Commercial. The live site names only the three markets.
-- That the second language is Spanish (the live site says only "bilingual"), and a fluent proofread.
-- The safety advice on every panel card, reviewed by the licensed Master Electrician.
-- Hours, after-hours calls and service area. The page makes no 24/7 promise.
-- Logo file, license number, real job photos (the panel photo comes from the live site and looks like stock) and customer reviews.
+Spanish as the second language, the listed services, hours (Monday to Friday, 8am to 5pm) and that TEC takes after-hours calls. `assets/logo.svg` is a vector redraw of the logo image supplied; swap in the original vector file if TEC has one.
+
+## Before launch
+
+- The licensed Master Electrician reviews the safety advice on every panel card.
+- A fluent speaker proofreads the Spanish.
+- Add license number, real job photos (the panel photo looks like stock) and customer reviews.

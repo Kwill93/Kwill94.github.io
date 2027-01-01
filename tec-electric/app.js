@@ -7,6 +7,7 @@ const UI={
   now:{en:'Call now',es:'Llame ahora'}, soon:{en:'Call soon',es:'Llame pronto'}, plan:{en:'Plan a visit',es:'Planee una visita'},
   doIt:{en:'Do this first',es:'Haga esto primero'}, ready:{en:'Have this ready',es:'Tenga esto listo'},
   why:{en:'What it could be',es:'Qué podría ser'}, good:{en:'Good to know',es:'Bueno saberlo'},
+  late:{en:'Evening or weekend? Call anyway. We take after-hours calls.',es:'¿De noche o en fin de semana? Llame igual. Atendemos fuera de horario.'},
   call:{en:'Call (317) 737-4677',es:'Llamar (317) 737-4677'}, write:{en:'Write to TEC',es:'Escribir a TEC'},
   other:{en:'Something else',es:'Otra cosa'}
 };
@@ -69,7 +70,7 @@ const drawBreakers=()=>{$('breakers').innerHTML=P.map((p,i)=>`<button type="butt
 const drawCard=()=>{const p=P[picked],plan=p.u==='plan';
   $('card').innerHTML=`<h2>${t(p.n)}</h2><span class="urg ${p.u}">${t(UI[p.u])}</span>
   <div><h3>${t(plan?UI.ready:UI.doIt)}</h3>${plan?'<ul>':'<ol>'}${t(p.d).map(x=>`<li>${x}</li>`).join('')}${plan?'</ul>':'</ol>'}</div>
-  <div><h3>${t(plan?UI.good:UI.why)}</h3><p>${t(p.w)}</p></div>
+  <div><h3>${t(plan?UI.good:UI.why)}</h3><p>${t(p.w)}</p></div>${p.u==='now'?`<p><strong>${t(UI.late)}</strong></p>`:''}
   <div class="acts"><a class="btn" href="tel:+13177374677">${t(UI.call)}</a><a class="btn alt" href="#ask" data-write>${t(UI.write)}</a></div>`};
 const drawTopics=keep=>{$('f-topic').innerHTML=P.map((p,i)=>`<option value="${i}">${t(p.n)}</option>`).join('')+`<option value="x">${t(UI.other)}</option>`;$('f-topic').value=keep};
 const drawThings=()=>{$('things').innerHTML=A.map((a,i)=>`<button type="button" class="thing" data-i="${i}" aria-pressed="${on.has(i)}"><span class="rock" aria-hidden="true"></span><span>${t(a[0])}<small>${a[1].toLocaleString('en-US')} W</small></span></button>`).join('')};
